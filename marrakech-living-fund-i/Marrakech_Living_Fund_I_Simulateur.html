@@ -1,0 +1,387 @@
+<title>Marrakech Living Fund I</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* Layout: sticky header with tabs; dashboard = KPI band, two-column charts, annual table; assumptions = grouped input grid with live result rail */
+:root{
+  --bg:#f5f2ec; --surface:#ffffff; --surface-2:#efeae0; --fg:#1d2420; --muted:#5f6862; --line:#ddd5c6;
+  --forest:#2f4f3e; --gold:#a9844c; --good:#2e7d4f; --warn:#b7791f; --bad:#a63d30; --chip:#e7efe9;
+  --font-display:"Fraunces", Georgia, "Times New Roman", serif;
+  --font-body:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#141917; --surface:#1c2320; --surface-2:#232b27; --fg:#e8ebe7; --muted:#a2aba5; --line:#34403a;
+  --forest:#7fb596; --gold:#d3ad72; --good:#6cc08f; --warn:#e0b25a; --bad:#e07a6b; --chip:#22322a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#141917; --surface:#1c2320; --surface-2:#232b27; --fg:#e8ebe7; --muted:#a2aba5; --line:#34403a;
+  --forest:#7fb596; --gold:#d3ad72; --good:#6cc08f; --warn:#e0b25a; --bad:#e07a6b; --chip:#22322a; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:14px 0}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand h1{font-family:var(--font-display);font-weight:600;font-size:22px;margin:0;letter-spacing:.01em}
+.brand span{color:var(--muted);font-size:12px}
+.preset{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.preset label{font-size:12px;color:var(--muted);margin-right:4px}
+button{font:inherit;cursor:pointer}
+.seg{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:6px 12px;border-radius:999px;font-size:13px}
+.seg[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--surface)}
+.seg:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:10px}
+.tab{border:none;background:none;color:var(--muted);padding:10px 14px;border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--gold)}
+main{padding-block:20px 48px}
+section[role=tabpanel]{display:grid;gap:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kpi .v{font-family:var(--font-display);font-size:26px;font-weight:600;line-height:1.1}
+.kpi .s{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;width:max-content}
+.pill.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.panel h2{font-family:var(--font-display);font-weight:600;font-size:17px;margin:0 0 4px}
+.panel p.sub{margin:0 0 12px;color:var(--muted);font-size:12.5px}
+.chartbox{position:relative;height:280px}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--surface-2)}
+tr.em td{font-weight:700}
+td.neg{color:var(--bad)} td.pos{color:var(--good)}
+.note{font-size:12.5px;color:var(--muted);max-width:80ch}
+.callout{border-left:3px solid var(--gold);background:var(--surface-2);padding:12px 14px;border-radius:0 8px 8px 0;font-size:13.5px;max-width:95ch}
+.callout strong{color:var(--fg)}
+/* assumptions */
+.asm{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media (max-width:900px){.asm{grid-template-columns:1fr}}
+.groups{display:grid;gap:16px}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px 16px 16px;margin:0;min-width:0}
+legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 6px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 16px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label{font-size:12px;color:var(--muted)}
+.f .in{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+.f input,.f select{border:none;background:transparent;color:var(--fg);font:inherit;padding:7px 9px;width:100%;min-width:0;text-align:right}
+.f select{text-align:left}
+.f .u{padding:0 9px;color:var(--muted);font-size:12px;white-space:nowrap}
+.f.changed .in{border-color:var(--gold)}
+.yrs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.yrs .f label{font-size:11px}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);display:grid;gap:12px}
+.rail .panel{display:grid;gap:10px}
+.rrow{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.rrow b{font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 12px;border-radius:8px;font-size:13px}
+.btn.primary{background:var(--forest);border-color:var(--forest);color:var(--surface)}
+.hint{font-size:11.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);color:var(--fg);border-radius:999px;padding:3px 10px;font-size:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="hrow">
+      <div class="brand"><h1>Marrakech Living Fund I</h1><span>Simulateur à 60 mois · 12 membres fondateurs · Calgary · hypothèses de novembre 2026</span></div>
+      <div class="preset" role="group" aria-label="Scénario de marché">
+        <label>Scénario de marché</label>
+        <button class="seg" data-preset="Prudent" aria-pressed="false">Prudent</button>
+        <button class="seg" data-preset="Base" aria-pressed="true">Base</button>
+        <button class="seg" data-preset="Optimiste" aria-pressed="false">Optimiste</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-dash" aria-controls="dash" aria-selected="true">Tableau de bord</button>
+      <button class="tab" role="tab" id="t-asm" aria-controls="asm" aria-selected="false">Hypothèses</button>
+      <button class="tab" role="tab" id="t-house" aria-controls="house" aria-selected="false">Une maison</button>
+      <button class="tab" role="tab" id="t-month" aria-controls="month" aria-selected="false">Flux mensuel</button>
+      <button class="tab" role="tab" id="t-method" aria-controls="method" aria-selected="false">Méthode</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<!-- DASHBOARD -->
+<section role="tabpanel" id="dash" aria-labelledby="t-dash">
+  <div class="kpis" id="kpis"></div>
+  <div class="callout" id="verdict"></div>
+  <div class="grid2">
+    <div class="panel"><h2>Valeur nette du fonds vs capital apporté</h2><p class="sub">Fin de mois, avant impôt et frais de vente</p><div class="chartbox"><canvas id="cNav"></canvas></div></div>
+    <div class="panel"><h2>Encaisse et réserve exigée</h2><p class="sub">Les points marquent les achats de maisons</p><div class="chartbox"><canvas id="cCash"></canvas></div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>Actifs et dettes par année</h2><p class="sub">Valeur des maisons, solde des hypothèques, équité</p><div class="chartbox"><canvas id="cBal"></canvas></div></div>
+    <div class="panel"><h2>Comparaison des trois scénarios</h2><p class="sub">Mêmes hypothèses de plan et de propriété ; seul le marché change</p><div class="tblwrap"><table id="tScen"></table></div></div>
+  </div>
+  <div class="panel"><h2>Projection annuelle</h2><p class="sub">Scénario actif, fin d’année</p><div class="tblwrap"><table id="tYear"></table></div></div>
+</section>
+
+<!-- ASSUMPTIONS -->
+<section role="tabpanel" id="asm" aria-labelledby="t-asm" hidden>
+  <div class="asm">
+    <div class="groups" id="groups"></div>
+    <aside class="rail">
+      <div class="panel" id="rail"></div>
+      <div class="panel">
+        <div class="actions">
+          <button class="btn primary" id="bReset">Rétablir le scénario</button>
+          <button class="btn" id="bCopy">Copier les hypothèses</button>
+        </div>
+        <p class="hint" id="copyMsg">Les champs modifiés sont surlignés. Vos valeurs restent dans ce navigateur seulement.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ONE HOUSE -->
+<section role="tabpanel" id="house" aria-labelledby="t-house" hidden>
+  <div class="kpis" id="hk"></div>
+  <div class="grid2">
+    <div class="panel"><h2>Budget d’acquisition</h2><p class="sub">Maison type au prix d’aujourd’hui</p><div class="tblwrap"><table id="tBudget"></table></div></div>
+    <div class="panel"><h2>Cash-flow mensuel après travaux</h2><p class="sub">Loyers moins dépenses et hypothèque</p><div class="tblwrap"><table id="tCF"></table></div></div>
+  </div>
+  <div class="panel"><h2>Sensibilité : cash-flow mensuel selon le taux et le loyer</h2><p class="sub">Mise de fonds et autres hypothèques inchangées</p><div class="tblwrap"><table id="tSens"></table></div></div>
+</section>
+
+<!-- MONTHLY -->
+<section role="tabpanel" id="month" aria-labelledby="t-month" hidden>
+  <div class="panel"><h2>Flux mensuel du fonds</h2><p class="sub">60 mois, scénario actif</p><div class="tblwrap"><table id="tMonth"></table></div></div>
+</section>
+
+<!-- METHOD -->
+<section role="tabpanel" id="method" aria-labelledby="t-method" hidden>
+  <div class="panel">
+    <h2>Comment le simulateur calcule</h2>
+    <div class="note" style="display:grid;gap:10px;margin-top:8px">
+      <p><strong>Contributions.</strong> Chaque mois, chaque membre verse une part au fonds et une part à la caisse rotative. Seule la part du fonds entre dans les calculs du fonds ; la rotation est versée à un membre par mois et ne constitue pas un rendement.</p>
+      <p><strong>Achat automatique.</strong> Une maison est achetée dès que, après le décaissement (mise de fonds, frais de clôture, travaux et dépassement), l’encaisse couvre encore la réserve exigée pour chaque maison détenue (mois de paiements + taxes + assurance), au plus tôt au mois minimal, avec un écart minimal entre deux achats. En mode manuel, vous fixez les mois.</p>
+      <p><strong>Hypothèque.</strong> Taux nominal composé semestriellement (convention canadienne), paiements mensuels. Les prix et la valeur après travaux suivent l’indice d’appréciation ; les loyers suivent l’indice de croissance des loyers. Les taxes foncières sont calculées sur le prix d’achat.</p>
+      <p><strong>Pendant les travaux.</strong> Aucun loyer ; le fonds paie hypothèque, taxes, assurance et services publics.</p>
+      <p><strong>Non modélisé.</strong> Impôt de la société, frais de vente, refinancement, inflation des frais d’administration, vacance prolongée au-delà du taux saisi.</p>
+      <p><strong>Contrôle.</strong> Avec le scénario de base et les hypothèses par défaut, le simulateur donne les mêmes résultats que le modèle Excel (Marrakech_Living_Fund_I_Modele_financier.xlsx) : achats aux mois 19, 31, 44 et 57, valeur nette de 1 072 370 $ à la fin de l’an 5.</p>
+      <p><strong>Sources des hypothèses par défaut.</strong> CREB (références d’octobre 2026) ; SCHL (vacance et loyers 2025 à Calgary) ; Ville de Calgary (taux de taxe 2026 : 0,66499 %) ; Banque du Canada (taux directeur, 28 oct. 2026) ; Ratehub et nesto (taux 5 ans fixes, sept. 2026). Ce sont des estimations, pas des offres ni des garanties.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const PRESETS={
+  Prudent:{rate:5.5,vac:7,rg:0,app:[-3,0,1,1,1],over:20,cashInt:2},
+  Base:{rate:4.75,vac:5,rg:2,app:[0,2,2,2,2],over:0,cashInt:2.5},
+  Optimiste:{rate:4.25,vac:3,rg:3,app:[2,4,4,4,4],over:0,cashInt:3}
+};
+const DEFAULTS={members:12,fund:[750,1500,1500,1500,1500],rot:[750,0,0,0,0],setup:9500,admin:5200,
+  amort:25,tax:0.66499,price:585000,reno:65000,arv:670000,rent:4100,ins:190,util:150,mgmt:8,maint:5,capex:4,
+  closing:6300,dp:20,rm:3,resm:6,maxH:5,gap:10,minM:12,mode:'auto',manual:[19,31,44,57,0]};
+const FIELDS=[
+ {g:'Plan des membres',items:[
+   {k:'members',l:'Nombre de membres',u:'membres',step:1},
+   {k:'fund',l:'Part versée au fonds, par membre',u:'$/mois',yrs:true,step:50},
+   {k:'rot',l:'Part rotative (Ndjangui), par membre',u:'$/mois',yrs:true,step:50},
+ ]},
+ {g:'Marché et financement',items:[
+   {k:'rate',l:'Taux hypothécaire 5 ans',u:'%',step:0.05,preset:true},
+   {k:'amort',l:'Amortissement',u:'ans',step:1},
+   {k:'vac',l:'Vacance et mauvaises créances',u:'%',step:0.5,preset:true},
+   {k:'rg',l:'Croissance annuelle des loyers',u:'%',step:0.5,preset:true},
+   {k:'app',l:'Appréciation des prix',u:'%',yrs:true,step:0.5,preset:true},
+   {k:'tax',l:'Taux de taxe foncière',u:'%',step:0.01},
+   {k:'cashInt',l:'Rendement de l’encaisse',u:'%',step:0.25,preset:true},
+ ]},
+ {g:'Maison type (bungalow + suite légale)',items:[
+   {k:'price',l:'Prix d’achat',u:'$',step:5000},{k:'reno',l:'Rénovation + suite',u:'$',step:1000},
+   {k:'over',l:'Dépassement des travaux',u:'%',step:5,preset:true},{k:'arv',l:'Valeur après travaux',u:'$',step:5000},
+   {k:'rent',l:'Loyer total (2 logements)',u:'$/mois',step:50},{k:'ins',l:'Assurance',u:'$/mois',step:10},
+   {k:'util',l:'Services publics payés',u:'$/mois',step:10},{k:'mgmt',l:'Gestion',u:'% loyer',step:0.5},
+   {k:'maint',l:'Entretien',u:'% loyer',step:0.5},{k:'capex',l:'Réserve gros travaux',u:'% loyer',step:0.5},
+   {k:'closing',l:'Frais de clôture',u:'$',step:100},{k:'dp',l:'Mise de fonds',u:'%',step:1},
+   {k:'rm',l:'Durée des travaux (sans loyer)',u:'mois',step:1},
+ ]},
+ {g:'Fonds et règles d’achat',items:[
+   {k:'setup',l:'Frais de démarrage',u:'$',step:500},{k:'admin',l:'Frais annuels du fonds',u:'$/an',step:100},
+   {k:'resm',l:'Réserve exigée par maison',u:'mois',step:1},{k:'maxH',l:'Nombre maximal de maisons',u:'maisons',step:1},
+   {k:'gap',l:'Écart minimal entre deux achats',u:'mois',step:1},{k:'minM',l:'Premier achat au plus tôt',u:'mois',step:1},
+   {k:'mode',l:'Mode d’achat',sel:[['auto','Automatique (déclencheur)'],['manual','Mois fixés manuellement']]},
+   {k:'manual',l:'Mois d’achat (mode manuel, 0 = aucun)',u:'mois',yrs:true,labels:['M1','M2','M3','M4','M5'],step:1},
+ ]},
+];
+let preset='Base';
+let A=load()||fresh('Base');
+function fresh(p){const o=JSON.parse(JSON.stringify(DEFAULTS));Object.assign(o,JSON.parse(JSON.stringify(PRESETS[p])));return o}
+function save(){try{localStorage.setItem('mlf-asm',JSON.stringify({A,preset}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('mlf-asm'));if(s&&s.A){preset=s.preset||'Base';return Object.assign(fresh(preset),s.A)}}catch(e){}return null}
+
+const mr=r=>Math.pow(1+r/2,1/6)-1;
+const pmt=(P,r,y)=>{const i=mr(r),n=y*12;return P*i/(1-Math.pow(1+i,-n))};
+function run(a){
+  const rate=a.rate/100,tax=a.tax/100,vac=a.vac/100,rg=a.rg/100,over=a.over/100,ci=a.cashInt/100,dp=a.dp/100;
+  const varr=(a.mgmt+a.maint+a.capex)/100, i=mr(rate);
+  let cash=0,hpi=1,ri=1;const props=[],rows=[],buys=[];
+  for(let m=1;m<=60;m++){
+    const y=Math.floor((m-1)/12);
+    hpi*=Math.pow(1+a.app[y]/100,1/12); ri*=Math.pow(1+rg,1/12);
+    const infl=a.members*a.fund[y], inter=Math.max(cash,0)*ci/12, adm=a.admin/12+(m===1?a.setup:0);
+    let pcf=0,noi=0,rentG=0;
+    for(const p of props){
+      p.bal-=p.pmt-p.bal*i;
+      let n;
+      if(m>p.m+a.rm){const g=a.rent*ri;rentG+=g;n=g*(1-vac)-(p.price*tax/12+a.ins+a.util+g*varr)}
+      else n=-(p.price*tax/12+a.ins+a.util);
+      pcf+=n-p.pmt;noi+=n;
+    }
+    cash+=infl+inter-adm+pcf;
+    const price=a.price*hpi, need=price*dp+a.closing+a.reno*(1+over), loan=price*(1-dp), pp=pmt(loan,rate,a.amort);
+    const res1=a.resm*(pp+price*tax/12+a.ins);
+    const resAll=props.reduce((s,q)=>s+a.resm*(q.pmt+q.price*tax/12+a.ins),0)+res1;
+    let doBuy;
+    if(a.mode==='manual') doBuy=a.manual.includes(m)&&props.length<5;
+    else doBuy=m>=a.minM&&cash-need>=resAll&&(!props.length||m-props[props.length-1].m>=a.gap)&&props.length<a.maxH;
+    let out=0;
+    if(doBuy){cash-=need;out=need;props.push({m,price,bal:loan,pmt:pp,need,ok:cash>=resAll});buys.push(m)}
+    const val=props.reduce((s,q)=>s+(m>q.m+a.rm?a.arv*hpi:q.price),0), debt=props.reduce((s,q)=>s+q.bal,0);
+    const reqRes=props.reduce((s,q)=>s+a.resm*(q.pmt+q.price*tax/12+a.ins),0);
+    const contrib=(rows.length?rows[rows.length-1].contrib:0)+infl;
+    const rotPaid=a.members*a.rot[y];
+    rows.push({m,y:y+1,cash,infl,inter,adm,pcf,noi,rentG,out,val,debt,nav:cash+val-debt,contrib,n:props.length,reqRes,rotPaid});
+  }
+  return {rows,buys,props};
+}
+const fmt=v=>(v<0?'−':'')+Math.round(Math.abs(v)).toLocaleString('fr-CA')+' $';
+const fmtK=v=>{const a=Math.abs(v);const s=a>=1e6?(a/1e6).toFixed(2).replace('.',',')+' M$':Math.round(a/1000).toLocaleString('fr-CA')+' k$';return (v<0?'−':'')+s};
+const pct=(v,d=1)=>(v*100).toFixed(d).replace('.',',')+' %';
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function annual(rows){const out=[];for(let y=1;y<=5;y++){const yr=rows.slice((y-1)*12,y*12),e=yr[11];out.push({y,n:e.n,contrib:e.contrib,inv:rows.slice(0,y*12).reduce((s,r)=>s+r.out,0),val:e.val,debt:e.debt,eq:e.val-e.debt,rent:yr.reduce((s,r)=>s+r.rentG,0),noi:yr.reduce((s,r)=>s+r.noi,0),pcf:yr.reduce((s,r)=>s+r.pcf,0),cash:e.cash,nav:e.nav,mult:e.nav/e.contrib})}return out}
+
+function house(a){
+  const rate=a.rate/100,tax=a.tax/100,vac=a.vac/100,dp=a.dp/100;
+  const loan=a.price*(1-dp),p=pmt(loan,rate,a.amort),g=a.rent;
+  const lines={vac:g*vac,tax:a.price*tax/12,ins:a.ins,util:a.util,mgmt:g*a.mgmt/100,maint:g*a.maint/100,capex:g*a.capex/100};
+  const opex=Object.values(lines).reduce((s,v)=>s+v,0),noi=g-opex,cf=noi-p;
+  const reserve=a.resm*(p+lines.tax+a.ins),capital=a.price*dp+a.closing+a.reno*(1+a.over/100)+reserve;
+  const i=mr(rate);let b=loan;for(let k=0;k<12;k++)b-=p-b*i;
+  return {loan,p,g,lines,opex,noi,cf,reserve,capital,dscr:noi/p,cap:noi*12/(a.price+a.reno),prin:loan-b,equity:a.arv-loan};
+}
+
+let charts={};
+function render(){
+  const R=run(A), Y=annual(R.rows), last=Y[4];
+  const scen=Object.keys(PRESETS).map(p=>{const a=Object.assign({},A,PRESETS[p]);const r=run(a);return {p,buys:r.buys,y:annual(r.rows)[4]}});
+  const minCash=Math.min(...R.rows.map(r=>r.cash)), minCashM=R.rows.find(r=>r.cash===minCash).m;
+  const resShort=R.rows.some(r=>r.cash<r.reqRes-1);
+  const H=house(A);
+  const memberCost=A.members?A.fund.reduce((s,v,i)=>s+(v+A.rot[i])*12,0):0;
+  // KPIs
+  const k=[
+    ['Maisons achetées en 5 ans',String(R.buys.length),R.buys.length?'mois '+R.buys.join(', '):'aucun achat',R.buys.length>=4?'good':R.buys.length>=2?'warn':'bad',R.buys.length>=4?'une par an':R.buys.length>=2?'moins d’une par an':'objectif non atteint'],
+    ['Valeur nette du fonds, an 5',fmtK(last.nav),'pour '+fmtK(last.contrib)+' apportés',last.mult>=1.1?'good':last.mult>=1?'warn':'bad',last.mult.toFixed(2).replace('.',',')+'x le capital'],
+    ['Dette hypothécaire, an 5',fmtK(last.debt),'actifs '+fmtK(last.val),last.debt>1.5e6?'warn':'good',last.debt>1.5e6?'garants très sollicités':'gérable'],
+    ['Cash-flow immobilier, an 5',fmtK(last.pcf),'après hypothèques, par an',last.pcf>=0?'good':last.pcf>-12000?'warn':'bad',last.pcf>=0?'positif':'couvert par les apports'],
+    ['Encaisse minimale',fmtK(minCash),'au mois '+minCashM,resShort?'bad':'good',resShort?'réserve non respectée':'réserve respectée'],
+    ['Coût par membre sur 5 ans',fmtK(memberCost),'rotation reçue : '+fmtK(A.rot.reduce((s,v)=>s+v*12,0)),'warn','engagement de 60 mois'],
+  ];
+  document.getElementById('kpis').innerHTML=k.map(([l,v,s,c,t])=>`<div class="kpi"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span><span class="pill ${c}">${t}</span></div>`).join('');
+  const need=H.capital, perYear=A.members*A.fund[1]*12;
+  document.getElementById('verdict').innerHTML=`<strong>Lecture :</strong> une maison demande ≈ ${fmtK(need)} de capital (mise de fonds, frais, travaux, réserve). À partir de l’an 2, le fonds reçoit ${fmtK(perYear)} par an. ${perYear>=need?'Le rythme d’une maison par année est atteignable si le financement suit.':'C’est insuffisant pour acheter une maison chaque année : augmentez la part versée au fonds ou réduisez le prix ciblé.'} Chaque maison rapporte ≈ ${fmt(H.cf)} par mois après hypothèque (DSCR ${H.dscr.toFixed(2).replace('.',',')}) : la richesse vient surtout du remboursement du capital et de la valeur créée par la suite légale.`;
+  // tables
+  const yRows=[['Maisons',v=>v.n],['Capital apporté',v=>fmt(v.contrib)],['Capital investi (cumul)',v=>fmt(v.inv)],['Valeur des actifs',v=>fmt(v.val)],['Hypothèques',v=>fmt(v.debt)],['Équité immobilière',v=>fmt(v.eq)],['Revenus locatifs bruts',v=>fmt(v.rent)],['NOI',v=>fmt(v.noi)],['Cash-flow immobilier',v=>fmt(v.pcf),true],['Encaisse et réserves',v=>fmt(v.cash)],['Valeur nette du fonds',v=>fmt(v.nav),false,true],['Par membre',v=>fmt(v.nav/A.members)],['Multiple / capital apporté',v=>v.mult.toFixed(2).replace('.',',')+'x',false,true]];
+  document.getElementById('tYear').innerHTML='<thead><tr><th>Indicateur</th>'+Y.map(v=>`<th>An ${v.y}</th>`).join('')+'</tr></thead><tbody>'+yRows.map(([l,f,sign,em])=>`<tr class="${em?'em':''}"><td>${l}</td>`+Y.map(v=>{const t=f(v);const cls=sign?(v.pcf<0?'neg':'pos'):'';return `<td class="${cls}">${t}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+  document.getElementById('tScen').innerHTML='<thead><tr><th>An 5</th>'+scen.map(s=>`<th>${s.p}${s.p===preset?' ●':''}</th>`).join('')+'</tr></thead><tbody>'+
+   [['Mois d’achat',s=>s.buys.join(', ')||'—'],['Maisons',s=>s.y.n],['Valeur des actifs',s=>fmtK(s.y.val)],['Hypothèques',s=>fmtK(s.y.debt)],['Cash-flow immobilier',s=>fmtK(s.y.pcf)],['Valeur nette',s=>fmtK(s.y.nav)],['Multiple',s=>s.y.mult.toFixed(2).replace('.',',')+'x']]
+   .map(([l,f])=>`<tr><td>${l}</td>${scen.map(s=>`<td>${f(s)}</td>`).join('')}</tr>`).join('')+'</tbody><caption class="hint" style="caption-side:bottom;text-align:left;padding-top:8px">● scénario actif. Les hypothèses de marché du scénario remplacent les vôtres dans cette comparaison.</caption>';
+  // charts
+  const fg=css('--muted'),grid=css('--line'),forest=css('--forest'),gold=css('--gold'),bad=css('--bad'),fgS=css('--fg');
+  Chart.defaults.color=fg;Chart.defaults.font.family=css('--font-body');Chart.defaults.borderColor=grid;
+  const labels=R.rows.map(r=>r.m);
+  const mk=(id,cfg)=>{if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)};
+  const money={ticks:{callback:v=>fmtK(v)},grid:{color:grid}};
+  const opts=(extra={})=>Object.assign({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{boxWidth:12,color:fgS}},tooltip:{callbacks:{label:c=>c.dataset.label+' : '+fmt(c.parsed.y)}}},scales:{x:{title:{display:true,text:'Mois'},grid:{display:false},ticks:{maxTicksLimit:12}},y:money}},extra);
+  mk('cNav',{type:'line',data:{labels,datasets:[{label:'Valeur nette du fonds',data:R.rows.map(r=>r.nav),borderColor:forest,backgroundColor:forest+'22',fill:true,pointRadius:0,borderWidth:2.5},{label:'Capital apporté',data:R.rows.map(r=>r.contrib),borderColor:gold,borderDash:[6,4],pointRadius:0,borderWidth:2}]},options:opts()});
+  mk('cCash',{type:'line',data:{labels,datasets:[{label:'Encaisse',data:R.rows.map(r=>r.cash),borderColor:forest,pointRadius:R.rows.map(r=>r.out>0?6:0),pointBackgroundColor:gold,pointBorderColor:gold,borderWidth:2.5},{label:'Réserve exigée',data:R.rows.map(r=>r.reqRes),borderColor:bad,borderDash:[5,4],pointRadius:0,borderWidth:1.5,stepped:true}]},options:opts()});
+  mk('cBal',{type:'bar',data:{labels:Y.map(v=>'An '+v.y),datasets:[{label:'Valeur des actifs',data:Y.map(v=>v.val),backgroundColor:forest},{label:'Hypothèques',data:Y.map(v=>v.debt),backgroundColor:gold},{label:'Équité',data:Y.map(v=>v.eq),backgroundColor:css('--surface-2'),borderColor:forest,borderWidth:1.5}]},options:opts({interaction:{mode:'index'},scales:{x:{grid:{display:false}},y:money}})});
+  // house tab
+  document.getElementById('hk').innerHTML=[['Capital requis par maison',fmtK(H.capital),'incluant '+fmtK(H.reserve)+' de réserve'],['Cash-flow mensuel',fmt(H.cf),'après hypothèque',H.cf>=0?'good':H.cf>-300?'warn':'bad'],['DSCR',H.dscr.toFixed(2).replace('.',','),'NOI / paiement',H.dscr>=1.2?'good':H.dscr>=1?'warn':'bad'],['Cap rate',pct(H.cap),'NOI / (prix + travaux)'],['Capital remboursé an 1',fmtK(H.prin),'par maison'],['Équité après travaux',fmtK(H.equity),'valeur après travaux − prêt']]
+   .map(([l,v,s,c])=>`<div class="kpi"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span>${c?`<span class="pill ${c}">${c==='good'?'solide':c==='warn'?'fragile':'négatif'}</span>`:''}</div>`).join('');
+  const b=[['Prix d’achat',A.price],['Hypothèque ('+(100-A.dp)+' %)',H.loan],['Mise de fonds ('+A.dp+' %)',A.price*A.dp/100],['Frais de clôture',A.closing],['Rénovation + suite',A.reno],['Dépassement prévu',A.reno*A.over/100],['Réserve ('+A.resm+' mois)',H.reserve],['Capital total requis',H.capital,1]];
+  document.getElementById('tBudget').innerHTML='<tbody>'+b.map(([l,v,em],i)=>`<tr class="${em?'em':''}"><td>${l}</td><td>${fmt(v)}</td></tr>`).join('')+'</tbody>';
+  const c=[['Loyers bruts',H.g],['Vacance',-H.lines.vac],['Taxes foncières',-H.lines.tax],['Assurance',-H.lines.ins],['Services publics',-H.lines.util],['Gestion',-H.lines.mgmt],['Entretien',-H.lines.maint],['Réserve gros travaux',-H.lines.capex],['NOI',H.noi,1],['Hypothèque',-H.p],['Cash-flow net',H.cf,1]];
+  document.getElementById('tCF').innerHTML='<tbody>'+c.map(([l,v,em])=>`<tr class="${em?'em':''}"><td>${l}</td><td class="${v<0&&em?'neg':''}">${fmt(v)}</td></tr>`).join('')+'</tbody>';
+  const rates=[-1,-0.5,0,0.5,1,1.5].map(d=>Math.max(0.5,A.rate+d)), rents=[-400,-200,0,200,400].map(d=>A.rent+d);
+  document.getElementById('tSens').innerHTML='<thead><tr><th>Loyer ↓ · Taux →</th>'+rates.map(r=>`<th>${r.toFixed(2).replace('.',',')} %</th>`).join('')+'</tr></thead><tbody>'+rents.map(rn=>'<tr><td>'+fmt(rn)+'</td>'+rates.map(rt=>{const h=house(Object.assign({},A,{rate:rt,rent:rn}));return `<td class="${h.cf<0?'neg':'pos'}">${fmt(h.cf)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+  // monthly
+  document.getElementById('tMonth').innerHTML='<thead><tr><th>Mois</th><th>Apports</th><th>Rotation versée</th><th>Intérêts</th><th>Frais</th><th>Cash-flow maisons</th><th>Achat</th><th>Encaisse</th><th>Réserve exigée</th><th>Maisons</th><th>Valeur nette</th></tr></thead><tbody>'+R.rows.map(r=>`<tr class="${r.out?'em':''}"><td>${r.m}</td><td>${fmt(r.infl)}</td><td>${fmt(r.rotPaid)}</td><td>${fmt(r.inter)}</td><td>${fmt(-r.adm)}</td><td class="${r.pcf<0?'neg':''}">${fmt(r.pcf)}</td><td>${r.out?fmt(-r.out):''}</td><td class="${r.cash<r.reqRes-1?'neg':''}">${fmt(r.cash)}</td><td>${fmt(r.reqRes)}</td><td>${r.n}</td><td>${fmt(r.nav)}</td></tr>`).join('')+'</tbody>';
+  // rail
+  document.getElementById('rail').innerHTML=`<h2 style="font-family:var(--font-display);font-size:16px;margin:0">Résultat en direct</h2>
+   <div class="rrow"><span>Maisons achetées</span><b>${R.buys.length}</b></div>
+   <div class="rrow"><span>Mois d’achat</span><b>${R.buys.join(', ')||'—'}</b></div>
+   <div class="rrow"><span>Capital par maison</span><b>${fmtK(H.capital)}</b></div>
+   <div class="rrow"><span>Cash-flow / maison / mois</span><b>${fmt(H.cf)}</b></div>
+   <div class="rrow"><span>Valeur nette an 5</span><b>${fmtK(last.nav)}</b></div>
+   <div class="rrow"><span>Multiple</span><b>${last.mult.toFixed(2).replace('.',',')}x</b></div>
+   <div class="rrow"><span>Dette an 5</span><b>${fmtK(last.debt)}</b></div>
+   <div class="rrow"><span>Réserve respectée</span><b>${resShort?'Non':'Oui'}</b></div>`;
+  save();
+}
+
+// assumptions UI
+function buildForm(){
+  const G=document.getElementById('groups');
+  G.innerHTML=FIELDS.map(g=>`<fieldset><legend>${g.g}</legend><div class="fields">${g.items.map(it=>{
+    if(it.sel) return `<div class="f" data-k="${it.k}"><label for="i-${it.k}">${it.l}</label><div class="in"><select id="i-${it.k}">${it.sel.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div></div>`;
+    if(it.yrs) return `<div class="f" data-k="${it.k}" style="grid-column:1/-1"><label>${it.l} (${it.u})</label><div class="yrs">${[0,1,2,3,4].map(j=>`<div class="f" data-k="${it.k}" data-j="${j}"><label for="i-${it.k}-${j}">${(it.labels||['An 1','An 2','An 3','An 4','An 5'])[j]}</label><div class="in"><input id="i-${it.k}-${j}" type="number" inputmode="decimal" step="${it.step}"></div></div>`).join('')}</div></div>`;
+    return `<div class="f" data-k="${it.k}"><label for="i-${it.k}">${it.l}</label><div class="in"><input id="i-${it.k}" type="number" inputmode="decimal" step="${it.step}"><span class="u">${it.u}</span></div></div>`;
+  }).join('')}</div></fieldset>`).join('');
+  G.addEventListener('input',e=>{
+    const el=e.target, f=el.closest('[data-k]'); if(!f) return; const k=f.dataset.k;
+    if(el.tagName==='SELECT'){A[k]=el.value}
+    else{const v=parseFloat(el.value); if(isNaN(v)) return; if(f.dataset.j!==undefined) A[k][+f.dataset.j]=v; else A[k]=v}
+    markChanged(); render();
+  });
+}
+function fillForm(){
+  for(const g of FIELDS) for(const it of g.items){
+    if(it.yrs) for(let j=0;j<5;j++) document.getElementById(`i-${it.k}-${j}`).value=A[it.k][j];
+    else document.getElementById(`i-${it.k}`).value=A[it.k];
+  }
+  markChanged();
+}
+function markChanged(){
+  const base=fresh(preset);
+  document.querySelectorAll('.f[data-k]').forEach(f=>{
+    const k=f.dataset.k; if(!f.querySelector(':scope > .in')) return;
+    const ch=f.dataset.j!==undefined?A[k][+f.dataset.j]!==base[k][+f.dataset.j]:A[k]!==base[k];
+    f.classList.toggle('changed',ch);
+  });
+}
+document.querySelectorAll('.seg').forEach(b=>b.addEventListener('click',()=>{
+  preset=b.dataset.preset; Object.assign(A,JSON.parse(JSON.stringify(PRESETS[preset])));
+  document.querySelectorAll('.seg').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fillForm(); render();
+}));
+document.getElementById('bReset').addEventListener('click',()=>{A=fresh(preset);fillForm();render()});
+document.getElementById('bCopy').addEventListener('click',()=>{
+  const txt=JSON.stringify(A,null,1), msg=document.getElementById('copyMsg');
+  try{navigator.clipboard.writeText(txt).then(()=>msg.textContent='Hypothèses copiées dans le presse-papiers.',()=>msg.textContent='Copie refusée par le navigateur.')}catch(e){msg.textContent='Copie non disponible ici.'}
+});
+// tabs
+const tabs=[...document.querySelectorAll('.tab')];
+function show(id){tabs.forEach(t=>{const on=t.getAttribute('aria-controls')===id;t.setAttribute('aria-selected',String(on));document.getElementById(t.getAttribute('aria-controls')).hidden=!on});if(id==='dash')render()}
+tabs.forEach(t=>t.addEventListener('click',()=>{show(t.getAttribute('aria-controls'));try{history.replaceState(null,'','#'+t.getAttribute('aria-controls'))}catch(e){}}));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(document.getElementById(h)&&tabs.some(t=>t.getAttribute('aria-controls')===h))show(h)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+buildForm(); fillForm();
+document.querySelectorAll('.seg').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.preset===preset)));
+const h0=location.hash.slice(1); if(['asm','house','month','method'].includes(h0)) show(h0);
+render();
+</script>
