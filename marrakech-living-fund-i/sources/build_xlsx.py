@@ -23,10 +23,10 @@ lines=["MARRAKECH LIVING FUND I — Modèle financier (projet pilote, 12 membres
 "COMMENT UTILISER CE MODÈLE",
 "1. Toutes les hypothèses modifiables sont dans l'onglet « Hypothèses » (chiffres en bleu). Ne pas modifier les cellules en noir (formules).",
 "2. « Ndjangui » : calendrier de rotation des 12 membres et position nette de chaque membre (prêt implicite sans intérêt).",
-"3. « Accumulation » : capital du fonds mois par mois (Option 1 : arrêt à 12 mois ; Option 2 : contributions poursuivies).",
+"3. « Accumulation » : capital du fonds mois par mois et « Plans_membres » : plans permettant une maison par année.",
 "4. « Comparatif_biens » : 6 types de propriétés à Calgary, calculés avec les mêmes règles (prix, mise de fonds, frais, loyer, dépenses, NOI, cap rate, DSCR, cash-flow).",
 "5. « Acquisition_1 » : budget complet et cash-flow mensuel de la première acquisition recommandée, selon les 3 scénarios.",
-"6. « Proj_Prudent », « Proj_Base », « Proj_Optimiste » : moteur mensuel sur 60 mois. Les mois d'acquisition sont des hypothèses ; la colonne « Déclencheur OK » vérifie que les conditions sont remplies.",
+"6. « Proj_Prudent », « Proj_Base », « Proj_Optimiste » : moteur mensuel sur 60 mois, jusqu’à 5 maisons. Les mois d'acquisition sont des hypothèses ; la colonne « Déclencheur OK » vérifie que les conditions sont remplies.",
 "7. « Synthèse_5ans » : tableau annuel des 3 scénarios. « Sensibilité » : cash-flow mensuel selon le taux et le loyer. « Option1_Condo » : test d'un achat de condo au mois 13 sans contributions additionnelles.",
 "",
 "CONVENTIONS",
@@ -59,7 +59,16 @@ rows=[
  ('members','Nombre de membres',12,12,12,'membres'),
  ('contrib','Contribution mensuelle par membre',1500,1500,1500,'$ / mois'),
  ('split','Part rotative (allocation personnelle)',0.5,0.5,0.5,'% de la contribution'),
- ('contrib_months','Durée des contributions (Option 2)',60,60,60,'mois'),
+ ('fy1','Part versée au fonds par membre — an 1',750,750,750,'$ / mois (Ndjangui 50/50)'),
+ ('fy2','Part versée au fonds par membre — an 2',1500,1500,1500,'$ / mois (Plan A : rotation suspendue)'),
+ ('fy3','Part versée au fonds par membre — an 3',1500,1500,1500,'$ / mois'),
+ ('fy4','Part versée au fonds par membre — an 4',1500,1500,1500,'$ / mois'),
+ ('fy5','Part versée au fonds par membre — an 5',1500,1500,1500,'$ / mois'),
+ ('ry1','Part rotative par membre — an 1',750,750,750,'$ / mois → 9 000 $ par bénéficiaire'),
+ ('ry2','Part rotative par membre — an 2',0,0,0,'$ / mois (Plan B : 750, avec une contribution de 2 250 $)'),
+ ('ry3','Part rotative par membre — an 3',0,0,0,'$ / mois'),
+ ('ry4','Part rotative par membre — an 4',0,0,0,'$ / mois'),
+ ('ry5','Part rotative par membre — an 5',0,0,0,'$ / mois'),
  ('FONDS — COÛTS',None),
  ('setup','Frais de démarrage (avocat, constitution, convention, comptable)',9500,9500,9500,'$ une fois — estimation'),
  ('admin','Frais annuels (comptabilité, T2, banque, assurance A&D, registre)',5200,5200,5200,'$ / an — estimation'),
@@ -90,8 +99,11 @@ rows=[
  ('p_dp','Mise de fonds',0.2,0.2,0.2,'% du prix'),
  ('p_rm','Durée des travaux (sans loyer)',3,3,3,'mois'),
  ('p_resm','Réserve exigée par propriété',6,6,6,'mois de paiements + taxes + assurance'),
- ('m1','Mois d’acquisition — propriété 1',27,26,26,'mois (voir déclencheur)'),
- ('m2','Mois d’acquisition — propriété 2',54,51,52,'mois (voir déclencheur)'),
+ ('m1','Mois d’acquisition — maison 1',19,19,19,'mois (999 = pas d’achat) — voir déclencheur'),
+ ('m2','Mois d’acquisition — maison 2',32,31,32,'mois'),
+ ('m3','Mois d’acquisition — maison 3',46,44,45,'mois'),
+ ('m4','Mois d’acquisition — maison 4',60,57,57,'mois'),
+ ('m5','Mois d’acquisition — maison 5',999,999,999,'mois — non atteint en 5 ans'),
 ]
 r=4
 for row in rows:
@@ -138,22 +150,39 @@ widths(ws,{'A':16,'B':12,'C':16,'D':16,'E':16,'F':16,'G':20,'H':20,'I':46})
 
 # ---------------- Accumulation
 ws=wb.create_sheet('Accumulation')
-ws['A1']='ACCUMULATION DU CAPITAL — avant toute acquisition, avant frais (scénario de base)'; ws['A1'].font=T
-hdr(ws,3,['Mois','Contributions totales (Opt. 1)','Allocations rotatives (Opt. 1)','Capital conservé cumulé (Opt. 1)','Contributions totales (Opt. 2)','Allocations rotatives (Opt. 2)','Capital conservé cumulé (Opt. 2)','Écart Opt.2 – Opt.1'])
+ws['A1']='ACCUMULATION DU CAPITAL — avant acquisitions et frais : modèle d’origine (50/50 sur 5 ans) vs plan retenu (onglet Hypothèses)'; ws['A1'].font=T
+hdr(ws,3,['Mois','Année','Allocations rotatives (plan retenu)','Capital du fonds ce mois (plan retenu)','Capital cumulé (plan retenu)','Capital cumulé (modèle d’origine 50/50)','Écart'])
 for m in range(1,61):
-    rr=3+m; ws.cell(rr,1,m)
-    ws.cell(rr,2,f"=IF(A{rr}<=12,{hp('members')}*{hp('contrib')},0)")
-    ws.cell(rr,3,f"=B{rr}*{hp('split')}")
-    ws.cell(rr,4,f"=B{rr}-C{rr}+IF(A{rr}>1,D{rr-1},0)")
-    ws.cell(rr,5,f"=IF(A{rr}<={hp('contrib_months')},{hp('members')}*{hp('contrib')},0)")
-    ws.cell(rr,6,f"=E{rr}*{hp('split')}")
-    ws.cell(rr,7,f"=E{rr}-F{rr}+IF(A{rr}>1,G{rr-1},0)")
-    ws.cell(rr,8,f"=G{rr}-D{rr}")
-    for c in range(2,9): ws.cell(rr,c).number_format=CUR
-widths(ws,{'A':8,'B':18,'C':18,'D':20,'E':18,'F':18,'G':20,'H':16})
-ch=LineChart(); ch.title='Capital conservé par le fonds'; ch.y_axis.title='$'; ch.x_axis.title='Mois'; ch.height=8; ch.width=18
-ch.add_data(Reference(ws,min_col=4,min_row=3,max_row=63),titles_from_data=True); ch.add_data(Reference(ws,min_col=7,min_row=3,max_row=63),titles_from_data=True)
-ch.set_categories(Reference(ws,min_col=1,min_row=4,max_row=63)); ws.add_chart(ch,'J3')
+    rr=3+m; ws.cell(rr,1,m); ws.cell(rr,2,f"=INT((A{rr}-1)/12)+1")
+    ws.cell(rr,3,f"={hp('members')}*CHOOSE(B{rr},{hp('ry1')},{hp('ry2')},{hp('ry3')},{hp('ry4')},{hp('ry5')})")
+    ws.cell(rr,4,f"={hp('members')}*CHOOSE(B{rr},{hp('fy1')},{hp('fy2')},{hp('fy3')},{hp('fy4')},{hp('fy5')})")
+    ws.cell(rr,5,f"=D{rr}+IF(A{rr}>1,E{rr-1},0)")
+    ws.cell(rr,6,f"={hp('members')}*{hp('contrib')}*(1-{hp('split')})*A{rr}")
+    ws.cell(rr,7,f"=E{rr}-F{rr}")
+    for c in range(3,8): ws.cell(rr,c).number_format=CUR
+widths(ws,{'A':8,'B':8,'C':20,'D':20,'E':20,'F':22,'G':16})
+ch=LineChart(); ch.title='Capital accumulé : plan retenu vs modèle d’origine'; ch.height=8; ch.width=18
+ch.add_data(Reference(ws,min_col=5,min_row=3,max_row=63),titles_from_data=True); ch.add_data(Reference(ws,min_col=6,min_row=3,max_row=63),titles_from_data=True)
+ch.set_categories(Reference(ws,min_col=1,min_row=4,max_row=63)); ws.add_chart(ch,'I3')
+
+# ---------------- Plans membres
+ws=wb.create_sheet('Plans_membres')
+ws['A1']='COÛT ET RETOUR DE TRÉSORERIE POUR UN MEMBRE SUR 5 ANS — trois plans'; ws['A1'].font=T
+hdr(ws,3,['Plan','Contribution an 1 ($/mois)','Contribution ans 2–5 ($/mois)','Versé sur 5 ans','Allocations rotatives reçues','Apport net au fonds','Fonds collecté / mois dès l’an 2','Maisons achetables en 5 ans'])
+plans=[('Modèle d’origine — 50/50 pendant 5 ans',1500,1500,750,750,'2'),
+       ('Plan A (retenu) — Ndjangui l’an 1, puis 100 % au fonds',1500,1500,750,0,'4 (une par an dès l’an 2)'),
+       ('Plan B — Ndjangui maintenu, contribution portée à 2 250 $',1500,2250,750,750,'4 (une par an dès l’an 2)')]
+for i,(n,c1,c2,r1,r2,h) in enumerate(plans):
+    rr=4+i; ws.cell(rr,1,n); ws.cell(rr,2,c1).font=INP; ws.cell(rr,3,c2).font=INP
+    ws.cell(rr,4,f"=B{rr}*12+C{rr}*48")
+    ws.cell(rr,5,f"={r1}*12+{r2}*48")
+    ws.cell(rr,6,f"=D{rr}-E{rr}")
+    ws.cell(rr,7,f"=(C{rr}-{r2})*{hp('members')}")
+    ws.cell(rr,8,h)
+    for c in range(2,8): ws.cell(rr,c).number_format=CUR
+ws.cell(8,1,'Lecture : une maison par année exige environ 210 000 $ de capital neuf par an (mise de fonds de 20 %, frais, travaux, réserve). Le modèle d’origine n’en génère que 108 000 $. Il faut donc soit suspendre la rotation après l’an 1 (Plan A), soit augmenter la contribution (Plan B). Les deux plans donnent au fonds exactement le même capital ; le moteur de projection est donc identique.')
+ws.cell(9,1,'Note : chaque membre reçoit 9 000 $ par cycle de rotation de 12 mois (750 $ × 12 membres). Sur 5 ans : 9 000 $ (Plan A) ou 45 000 $ (modèle d’origine et Plan B).')
+widths(ws,{'A':58,'B':16,'C':16,'D':16,'E':18,'F':16,'G':18,'H':24})
 
 # ---------------- Comparatif biens
 ws=wb.create_sheet('Comparatif_biens')
@@ -256,74 +285,92 @@ ws.cell(A['Cash-flow net / mois'],5,'Proche de l’équilibre en scénario de ba
 widths(ws,{'A':52,'B':16,'C':16,'D':16,'E':80})
 
 # ---------------- Projection engines
+NP=5
+BLK=[(CL(8+5*k),CL(9+5*k),CL(10+5*k),CL(11+5*k),CL(12+5*k)) for k in range(NP)]  # détenue, louée, solde, CF, valeur
+cR,cS,cT,cU,cV,cW,cX,cY,cZ=[CL(8+5*NP+j) for j in range(9)]
 def engine(sc):
     col=SCOL[sc]; ws=wb.create_sheet('Proj_'+sc); g=lambda k: hp(k,col)
-    ws['A1']=f'MOTEUR MENSUEL — scénario {sc}'; ws['A1'].font=T
-    cols=['Mois','Année','Indice prix','Indice loyers','Contributions fonds','Intérêts sur encaisse','Frais fonds','P1 actif','P1 loué','P1 solde hypothèque','P1 cash-flow','P1 valeur','P2 actif','P2 loué','P2 solde hypothèque','P2 cash-flow','P2 valeur','Décaissement acquisition','Encaisse fin de mois','Valeur des actifs','Dettes','Valeur nette du fonds','Capital apporté cumulé','NOI du mois','Déclencheur OK']
-    hdr(ws,8,cols)
-    # parameters block
-    ws['A3']='Prix P1'; ws['B3']=f"={g('p_price')}*INDEX(C9:C68,{g('m1')})"
-    ws['A4']='Prix P2'; ws['B4']=f"={g('p_price')}*INDEX(C9:C68,{g('m2')})"
-    ws['C3']='Prêt P1'; ws['D3']=f"=B3*(1-{g('p_dp')})"; ws['C4']='Prêt P2'; ws['D4']=f"=B4*(1-{g('p_dp')})"
+    ws['A1']=f'MOTEUR MENSUEL — scénario {sc} — jusqu’à 5 maisons avec suite légale'; ws['A1'].font=T
     i_=f"((1+{g('rate')}/2)^(1/6)-1)"
-    ws['E3']='Paiement P1'; ws['F3']=f"=-PMT({i_},{g('amort')}*12,D3)"; ws['E4']='Paiement P2'; ws['F4']=f"=-PMT({i_},{g('amort')}*12,D4)"
-    ws['G3']='Taux mensuel'; ws['H3']=f"={i_}"
-    for a in ('B3','B4','D3','D4','F3','F4'): ws[a].number_format=CUR
-    ws['A6']='Déclencheur d’acquisition : encaisse après achat ≥ réserve de 6 mois par propriété détenue + propriété précédente louée depuis ≥ 6 mois + approbation aux 2/3 des membres + pré-approbation de financement écrite.'
+    ws['H1']='Taux mensuel'; ws['I1']=f"={i_}"
+    hdr(ws,2,['Maison','Mois d’achat','Prix','Prêt','Paiement','Réserve exigée','Réserve cumulée'])
+    for k in range(NP):
+        r=3+k
+        ws.cell(r,1,f'Maison {k+1}'); ws.cell(r,2,f"={g('m%d'%(k+1))}")
+        ws.cell(r,3,f"=IF(B{r}<=60,{g('p_price')}*INDEX($C$11:$C$70,B{r}),0)")
+        ws.cell(r,4,f"=C{r}*(1-{g('p_dp')})")
+        ws.cell(r,5,f"=IF(D{r}>0,-PMT($I$1,{g('amort')}*12,D{r}),0)")
+        ws.cell(r,6,f"=IF(C{r}>0,{g('p_resm')}*(E{r}+C{r}*{g('taxrate')}/12+{g('p_ins')}),0)")
+        ws.cell(r,7,f"=SUM($F$3:F{r})")
+        for c in range(3,8): ws.cell(r,c).number_format=CUR
+    ws['A9']='Déclencheur : après l’achat, l’encaisse doit couvrir 6 mois de paiements, taxes et assurance pour CHAQUE maison détenue ; s’y ajoutent une pré-approbation écrite et un vote des 2/3. « OUI » = condition financière remplie.'
+    heads=['Mois','Année','Indice prix','Indice loyers','Apports au fonds','Intérêts sur encaisse','Frais du fonds']
+    for k in range(NP): heads+=[f'M{k+1} détenue',f'M{k+1} louée',f'M{k+1} solde hyp.',f'M{k+1} cash-flow',f'M{k+1} valeur']
+    heads+=['Décaissement acquisitions','Encaisse fin de mois','Valeur des actifs','Dettes','Valeur nette du fonds','Capital apporté cumulé','NOI du mois','Nb maisons','Déclencheur']
+    hdr(ws,10,heads)
     for m in range(1,61):
-        r=8+m; p=r-1
+        r=10+m; p=r-1
         ws.cell(r,1,m); ws.cell(r,2,f"=INT((A{r}-1)/12)+1")
         app=f"CHOOSE(B{r},{g('app1')},{g('app2')},{g('app3')},{g('app4')},{g('app5')})"
         ws.cell(r,3,f"=IF(A{r}=1,1,C{p})*(1+{app})^(1/12)")
         ws.cell(r,4,f"=IF(A{r}=1,1,D{p})*(1+{g('rg')})^(1/12)")
-        ws.cell(r,5,f"=IF(A{r}<={g('contrib_months')},{g('members')}*{g('contrib')}*(1-{g('split')}),0)")
-        ws.cell(r,6,f"=IF(A{r}=1,0,MAX(S{p},0)*{g('cash_int')}/12)")
+        ws.cell(r,5,f"={g('members')}*CHOOSE(B{r},{g('fy1')},{g('fy2')},{g('fy3')},{g('fy4')},{g('fy5')})")
+        ws.cell(r,6,f"=IF(A{r}=1,0,MAX({cS}{p},0)*{g('cash_int')}/12)")
         ws.cell(r,7,f"={g('admin')}/12+IF(A{r}=1,{g('setup')},0)")
-        for (act,lou,bal,cf,val,mk,loan,pm,price) in (('H','I','J','K','L','m1','$D$3','$F$3','$B$3'),('M','N','O','P','Q','m2','$D$4','$F$4','$B$4')):
-            ws[f'{act}{r}']=f"=IF(A{r}>{g(mk)},1,0)"
-            ws[f'{lou}{r}']=f"=IF(A{r}>{g(mk)}+{g('p_rm')},1,0)"
-            ws[f'{bal}{r}']=f"=IF(A{r}>={g(mk)},{loan}*(1+$H$3)^(A{r}-{g(mk)})-{pm}*((1+$H$3)^(A{r}-{g(mk)})-1)/$H$3,0)"
-            gross=f"{g('p_rent')}*D{r}"
-            noi=f"IF({lou}{r}=1,{gross}*(1-{g('vac')})-({price}*{g('taxrate')}/12+{g('p_ins')}+{g('p_util')}+{gross}*({g('p_mgmt')}+{g('p_maint')}+{g('p_capex')})),-({price}*{g('taxrate')}/12+{g('p_ins')}+{g('p_util')}))"
-            ws[f'{cf}{r}']=f"=IF({act}{r}=1,{noi}-{pm},0)"
-            ws[f'{val}{r}']=f"=IF({lou}{r}=1,{g('p_arv')}*C{r},IF(A{r}>={g(mk)},{price},0))"
-        need=lambda price: f"({price}*{g('p_dp')}+{g('p_closing')}+{g('p_reno')}*(1+{g('reno_over')}))"
-        ws[f'R{r}']=f"=IF(A{r}={g('m1')},{need('$B$3')},0)+IF(A{r}={g('m2')},{need('$B$4')},0)"
-        ws[f'S{r}']=f"=IF(A{r}=1,0,S{p})+E{r}+F{r}-G{r}+K{r}+P{r}-R{r}"
-        ws[f'T{r}']=f"=L{r}+Q{r}"; ws[f'U{r}']=f"=J{r}+O{r}"; ws[f'V{r}']=f"=S{r}+T{r}-U{r}"; ws[f'W{r}']=f"=SUM($E$9:E{r})"
-        ws[f'X{r}']=f"=IF(H{r}=1,K{r}+$F$3,0)+IF(M{r}=1,P{r}+$F$4,0)"
-        res=lambda pm,price: f"{g('p_resm')}*({pm}+{price}*{g('taxrate')}/12+{g('p_ins')})"
-        ws[f'Y{r}']=f'=IF(A{r}={g("m1")},IF(S{r}>={res("$F$3","$B$3")},"OUI","NON"),IF(A{r}={g("m2")},IF(AND(S{r}>={res("$F$3","$B$3")}+{res("$F$4","$B$4")},A{r}>{g("m1")}+{g("p_rm")}+6),"OUI","NON"),""))'
-        for cc in (5,6,7,10,11,12,15,16,17,18,19,20,21,22,23,24): ws.cell(r,cc).number_format=CUR
+        need=[]
+        for k,(act,lou,bal,cf,val) in enumerate(BLK):
+            pr=3+k; mk=f"$B${pr}"; price=f"$C${pr}"; loan=f"$D${pr}"; pm=f"$E${pr}"
+            ws[f'{act}{r}']=f"=IF(A{r}>{mk},1,0)"
+            ws[f'{lou}{r}']=f"=IF(A{r}>{mk}+{g('p_rm')},1,0)"
+            ws[f'{bal}{r}']=f"=IF(A{r}>={mk},{loan}*(1+$I$1)^(A{r}-{mk})-{pm}*((1+$I$1)^(A{r}-{mk})-1)/$I$1,0)"
+            gross=f"{g('p_rent')}*D{r}"; fixed=f"({price}*{g('taxrate')}/12+{g('p_ins')}+{g('p_util')})"
+            ws[f'{cf}{r}']=f"=IF({act}{r}=1,IF({lou}{r}=1,{gross}*(1-{g('vac')})-{gross}*({g('p_mgmt')}+{g('p_maint')}+{g('p_capex')}),0)-{fixed}-{pm},0)"
+            ws[f'{val}{r}']=f"=IF({lou}{r}=1,{g('p_arv')}*C{r},IF(A{r}>={mk},{price},0))"
+            need.append(f"IF(A{r}={mk},{price}*{g('p_dp')}+{g('p_closing')}+{g('p_reno')}*(1+{g('reno_over')}),0)")
+        ws[f'{cR}{r}']="="+"+".join(need)
+        cfs="+".join(f"{b[3]}{r}" for b in BLK)
+        ws[f'{cS}{r}']=f"=IF(A{r}=1,0,{cS}{p})+E{r}+F{r}-G{r}+{cfs}-{cR}{r}"
+        ws[f'{cT}{r}']="="+"+".join(f"{b[4]}{r}" for b in BLK)
+        ws[f'{cU}{r}']="="+"+".join(f"{b[2]}{r}" for b in BLK)
+        ws[f'{cV}{r}']=f"={cS}{r}+{cT}{r}-{cU}{r}"
+        ws[f'{cW}{r}']=f"=SUM($E$11:E{r})"
+        ws[f'{cX}{r}']="="+"+".join(f"IF({b[0]}{r}=1,{b[3]}{r}+$E${3+k},0)" for k,b in enumerate(BLK))
+        ws[f'{cY}{r}']=f"=COUNTIF($B$3:$B$7,\"<=\"&A{r})"
+        ws[f'{cZ}{r}']="="+"&".join(f'IF(A{r}=$B${3+k},IF({cS}{r}>=$G${3+k},"OUI M{k+1}","NON M{k+1}"),"")' for k in range(NP))
+        for cc in [5,6,7]+[8+5*k+j for k in range(NP) for j in (2,3,4)]+list(range(8+5*NP,8+5*NP+7)): ws.cell(r,cc).number_format=CUR
         ws.cell(r,3).number_format='0.0000'; ws.cell(r,4).number_format='0.0000'
-    widths(ws,{CL(k):13 for k in range(1,26)})
-    ws.freeze_panes='B9'
-    return ws
+    widths(ws,{CL(k):12 for k in range(1,8+5*NP+10)})
+    ws.freeze_panes='B11'
 for sc in SCOL: engine(sc)
 
 # ---------------- Synthèse
 ws=wb.create_sheet('Synthèse_5ans')
 ws['A1']='PROJECTION SUR 5 ANS — fin d’année (aucune vente, avant impôt et frais de vente)'; ws['A1'].font=T
-items=[('Nombre de propriétés','=H{r}+M{r}','0'),('Nombre d’unités','=(H{r}+M{r})*2','0'),('Capital apporté par les membres (cumul)','=W{r}',CUR),('Capital investi (cumul des décaissements)','=SUM(R$9:R{r})',CUR),
- ('Valeur totale des actifs','=T{r}',CUR),('Solde des hypothèques','=U{r}',CUR),('Équité immobilière','=T{r}-U{r}',CUR),('Revenus locatifs annuels (bruts)','SPECIAL_REV',CUR),('NOI annuel','=SUM(X{a}:X{r})',CUR),
- ('Cash-flow immobilier annuel (après hypothèque)','=SUM(K{a}:K{r})+SUM(P{a}:P{r})',CUR),('Encaisse / réserves','=S{r}',CUR),('Valeur nette du fonds','=V{r}',CUR),('Valeur nette par membre','=V{r}/'+hp('members'),CUR),('Multiple valeur nette / capital apporté','=V{r}/W{r}','0.00"x"')]
+labs=['Nombre de maisons','Nombre de logements','Capital apporté par les membres (cumul)','Capital investi (cumul des décaissements)','Valeur totale des actifs','Solde des hypothèques','Équité immobilière','Revenus locatifs annuels (bruts)','NOI annuel','Cash-flow immobilier annuel (après hypothèque)','Encaisse / réserves','Valeur nette du fonds','Valeur nette par membre','Multiple valeur nette / capital apporté']
 row=3
 for sc in SCOL:
+    col=SCOL[sc]; P_=f"'Proj_{sc}'!"
     ws.cell(row,1,f'Scénario {sc}').font=Font(bold=True,color=GOLD,size=12); row+=1
     hdr(ws,row,['Indicateur','An 1','An 2','An 3','An 4','An 5']); row+=1
-    for lab,fx,fmt in items:
+    for lab in labs:
         ws.cell(row,1,lab)
         for y in range(1,6):
-            r=8+12*y; a=r-11
-            if fx=='SPECIAL_REV':
-                col=SCOL[sc]
-                f=f"=SUMPRODUCT('Proj_{sc}'!I{a}:I{r},'Proj_{sc}'!D{a}:D{r})*{hp('p_rent',col)}+SUMPRODUCT('Proj_{sc}'!N{a}:N{r},'Proj_{sc}'!D{a}:D{r})*{hp('p_rent',col)}"
-            else:
-                f="="+re.sub(r'(?<![A-Za-z\'])(\$?[A-Z]{1,2}\$?)(\{r\}|\{a\}|\d+)',lambda mm: f"'Proj_{sc}'!"+mm.group(0),fx[1:]) if False else None
-                body=fx[1:].replace('{r}',str(r)).replace('{a}',str(a))
-                body=re.sub(r"(?<![A-Za-z!'$])(\$?[A-Y]\$?\d+)",lambda mm: f"'Proj_{sc}'!"+mm.group(1),body)
-                f="="+body
-            c=ws.cell(row,1+y,f); c.number_format=fmt
+            r=10+12*y; a=r-11; fmt=CUR
+            F={'Nombre de maisons':(f"={P_}{cY}{r}",'0'),
+               'Nombre de logements':(f"=2*{P_}{cY}{r}",'0'),
+               'Capital apporté par les membres (cumul)':(f"={P_}{cW}{r}",CUR),
+               'Capital investi (cumul des décaissements)':(f"=SUM({P_}{cR}11:{cR}{r})",CUR),
+               'Valeur totale des actifs':(f"={P_}{cT}{r}",CUR),
+               'Solde des hypothèques':(f"={P_}{cU}{r}",CUR),
+               'Équité immobilière':(f"={P_}{cT}{r}-{P_}{cU}{r}",CUR),
+               'Revenus locatifs annuels (bruts)':("=("+"+".join(f"SUMPRODUCT({P_}{b[1]}{a}:{b[1]}{r},{P_}D{a}:D{r})" for b in BLK)+f")*{hp('p_rent',col)}",CUR),
+               'NOI annuel':(f"=SUM({P_}{cX}{a}:{cX}{r})",CUR),
+               'Cash-flow immobilier annuel (après hypothèque)':("="+"+".join(f"SUM({P_}{b[3]}{a}:{b[3]}{r})" for b in BLK),CUR),
+               'Encaisse / réserves':(f"={P_}{cS}{r}",CUR),
+               'Valeur nette du fonds':(f"={P_}{cV}{r}",CUR),
+               'Valeur nette par membre':(f"={P_}{cV}{r}/{hp('members')}",CUR),
+               'Multiple valeur nette / capital apporté':(f"={P_}{cV}{r}/{P_}{cW}{r}",'0.00"x"')}
+            fx,fmt=F[lab]; c=ws.cell(row,1+y,fx); c.number_format=fmt
         row+=1
     row+=1
 widths(ws,{'A':48,'B':16,'C':16,'D':16,'E':16,'F':16})
@@ -351,8 +398,8 @@ widths(ws,{'A':70,**{CL(2+j):14 for j in range(6)}})
 
 # ---------------- Option 1 condo test
 ws=wb.create_sheet('Option1_Condo')
-ws['A1']='TEST — Option 1 : contributions arrêtées après 12 mois, achat d’un condo 2 ch. au mois 13 (scénario de base)'; ws['A1'].font=T
-ws['A3']='Capital disponible fin du mois 12'; ws['B3']="='Proj_Base'!S20"
+ws['A1']='TEST — Variante rejetée : contributions arrêtées après 12 mois, achat d’un condo 2 ch. au mois 13 (scénario de base)'; ws['A1'].font=T
+ws['A3']='Capital disponible fin du mois 12'; ws['B3']=f"='Proj_Base'!{cS}22"
 ws['A4']='Coût total d’acquisition du condo (hors réserve)'; ws['B4']="='Comparatif_biens'!B21-'Comparatif_biens'!B20"
 ws['A5']='Cash-flow mensuel du condo'; ws['B5']="='Comparatif_biens'!B32"
 ws['A6']='Frais mensuels du fonds'; ws['B6']=f"={hp('admin')}/12"

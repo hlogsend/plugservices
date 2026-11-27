@@ -37,25 +37,25 @@ p(d,'Document de discussion destiné aux 12 membres fondateurs. Ne constitue pas
 h(d,'Le concept')
 p(d,'Douze investisseurs basés au Canada mettent en commun 1 500 $ par mois selon le principe du Ndjangui (tontine rotative). Chaque mois, les 18 000 $ collectés sont divisés : 9 000 $ sont versés à un membre selon un calendrier tiré au sort (une fois par cycle de 12 mois) ; 9 000 $ constituent le capital d’une société qui achète et loue des logements à Calgary. L’allocation de 9 000 $ n’est pas un rendement : c’est l’argent des membres, avancé ou retenu par le groupe.')
 h(d,'Chiffres clés (vérifiés)')
-tbl(d,[['Contribution collective','Capital du fonds / mois','Capital après 12 mois','Capital net après 24 mois*','1re acquisition','Valeur nette an 5 (base)'],['18 000 $ / mois','9 000 $','108 000 $','≈ 200 600 $','≈ mois 26 · 207 300 $ requis','622 000 $ · 1,15x le capital apporté']],[2.9,2.9,2.7,3.0,3.3,3.3],size=8.5)
-p(d,'* après frais de démarrage (9 500 $), frais annuels (5 200 $) et intérêts sur l’encaisse. Scénarios prudent et optimiste à l’an 5 : 0,99x et 1,30x.',size=7.5,italic=True,color=GR,after=3)
+tbl(d,[['Contribution collective','Capital du fonds / mois','Capital après 12 mois','Capital requis par maison','Maisons achetées (base)','Valeur nette an 5 (base)'],['18 000 $ / mois','9 000 $ an 1 · 18 000 $ ensuite','108 000 $','≈ 207 300 $','4 : mois 19, 31, 44, 57','1,07 M$ · 1,10x les 972 000 $ apportés']],[2.9,3.0,2.5,2.8,3.3,3.6],size=8.5)
+p(d,'Plan A, scénario de base. Scénarios prudent et optimiste à l’an 5 : 0,94x et 1,26x. Avant impôt et frais de vente.',size=7.5,italic=True,color=GR,after=3)
 h(d,'Ce que l’analyse a révélé')
 for t in ['Aux prix d’octobre 2026 (CREB) et à un taux d’environ 4,75 %, aucun type de propriété n’a de cash-flow positif avec 20 % de mise de fonds. Le condo est le pire choix (−590 $/mois, frais de condo élevés, prix −7,9 % sur un an).',
- 'Avec 108 000 $, le fonds peut acheter un condo ou une maison en rangée, mais la réserve s’épuise en ≈ 23 mois. L’option « arrêt des contributions à 12 mois » n’est pas viable.',
+ 'Une maison par année exige ≈ 210 000 $ de capital neuf chaque année ; le partage 50/50 n’en produit que 108 000 $. Il faut 18 000 $ par mois au fonds dès le mois 13.',
  'La rotation crée un prêt sans intérêt des derniers rangs vers les premiers (jusqu’à 8 250 $) : le risque de défaut repose sur les premiers bénéficiaires.',
  'Une société nouvelle ne se qualifie pas seule : il faudra 3 ou 4 membres garants. Une banque ne financera pas une tontine.',
  'Vendre des actions à 12 personnes est un placement de valeurs mobilières en Alberta (Règlement 45-106) : une dispense doit être confirmée par un avocat avant d’accepter le premier dollar. Le mot « Fund » est à éviter dans la dénomination légale.']:
     p(d,'• '+t,after=1)
 h(d,'Recommandation')
-for t in ['Engagement de 60 mois (5 cycles de Ndjangui), en conservant le partage 50/50 ; réinvestissement volontaire des allocations encouragé.',
+for t in ['Plan A : Ndjangui 50/50 pendant 12 mois, puis 100 % des 1 500 $ au fonds pendant 48 mois. Plan B (alternative) : Ndjangui maintenu et contribution portée à 2 250 $ dès le mois 13. Même capital au fonds ; seul le coût pour les membres change.',
  'Deux conventions, deux comptes : caisse rotative privée entre membres ; société albertaine (convention unanime des actionnaires) qui ne reçoit que la part capital. Holdco + PropCo dès la 2e propriété.',
- 'Stratégie D : acheter vers le mois 26 un bungalow ≈ 585 000 $ dans un quartier établi, créer une suite légale (≈ 65 000 $), louer deux logements (≈ 4 100 $/mois). Cash-flow ≈ −122 $/mois (base), DSCR 0,95 : l’équilibre au mieux ; la richesse vient du remboursement du capital (≈ 10 000 $/an) et de la valeur créée.',
- 'Gestion externe, double signature au-delà de 2 500 $, rapport mensuel, réserve de 6 mois par propriété. 2e acquisition seulement si les déclencheurs sont atteints (≈ mois 51).']:
+ 'Stratégie D, une maison par année (mois 19, 31, 44, 57) : chaque fois un bungalow ≈ 585 000 $ dans un quartier établi, créer une suite légale (≈ 65 000 $), louer deux logements (≈ 4 100 $/mois). Cash-flow ≈ −122 $/mois (base), DSCR 0,95 : l’équilibre au mieux ; la richesse vient du remboursement du capital (≈ 10 000 $/an) et de la valeur créée.',
+ 'Gestion externe, double signature au-delà de 2 500 $, rapport mensuel, réserve de 6 mois par maison. Chaque achat n’a lieu que si le déclencheur de réserve est atteint ; sinon on saute l’année. Dette ≈ 1,9 M$ à l’an 5 : prévoir un prêteur de portefeuille dès la 3e maison.']:
     p(d,'• '+t,after=1)
 h(d,'Risques principaux')
 p(d,'Défaut d’un membre · refus de financement · hausse des taux · dépassement de travaux · vacance · conflits entre membres · illiquidité (horizon de 10 ans et plus). Chaque risque a une mesure d’atténuation dans la présentation (diapositive 15).')
 h(d,'Prochaines étapes')
-tbl(d,[['30 jours','60 jours','90 jours'],['Confirmer les 12 engagements sur 60 mois ; mandater un avocat (sociétés et valeurs mobilières) et un fiscaliste ; budget de démarrage ≈ 9 500 $.','Constituer la société ; signer la convention Ndjangui et la convention unanime ; ouvrir deux comptes avec double signature.','Premier prélèvement ; premier rapport mensuel ; pré-qualification confidentielle des garants par un courtier.']],[6,6,6],size=8.5)
+tbl(d,[['30 jours','60 jours','90 jours'],['Choisir le Plan A ou B ; confirmer les 12 engagements sur 60 mois ; mandater un avocat (sociétés et valeurs mobilières) et un fiscaliste ; budget de démarrage ≈ 9 500 $.','Constituer la société ; signer la convention Ndjangui et la convention unanime ; ouvrir deux comptes avec double signature.','Premier prélèvement ; premier rapport mensuel ; pré-qualification confidentielle des garants par un courtier.']],[6,6,6],size=8.5)
 p(d,'Sources : CREB oct. 2026 (via BNN Bloomberg, MPA, Western Standard) ; SCHL, Calgary 2025 et Income Property ; Ville de Calgary, taux 2026 ; Banque du Canada (28 oct. 2026) ; Ratehub, nesto ; liv.rent ; ASC, Règlement 45-106. Modèle : Marrakech_Living_Fund_I_Modele_financier.xlsx.',size=7,italic=True,color=GR,after=0)
 d.save('Marrakech_Living_Fund_I_Resume_executif.docx')
 
@@ -66,7 +66,7 @@ p(d,'Questions à trancher par les 12 membres avant le lancement',size=12,color=
 p(d,'Les questions marquées ★ doivent être tranchées AVANT de collecter le premier dollar. Pour chacune, une recommandation de départ est proposée ; elle ne remplace pas l’avis de l’avocat ou du fiscaliste.',size=9,italic=True,after=6)
 Q=[('A. Engagement et contributions',[
  ('★','Chaque membre peut-il s’engager à verser 1 500 $ par mois pendant 60 mois, et pas seulement 12 ?','Oui, condition d’entrée ; vérification confidentielle de la capacité de paiement.'),
- ('★','Le partage 50/50 est-il maintenu pour tous les cycles ?','Oui pour le cycle 1 ; révision possible au cycle 2 par vote à 75 %.'),
+ ('★','Pour acheter une maison par année : Plan A (rotation l’an 1 seulement, 1 500 $) ou Plan B (rotation maintenue, 2 250 $ dès le mois 13) ?','Plan A ; Plan B si au moins 10 membres peuvent payer 2 250 $.'),
  ('','Un membre peut-il réinvestir son allocation de 9 000 $ dans le fonds ?','Oui, volontairement, contre des actions supplémentaires.'),
  ('★','Quelle date mensuelle de prélèvement et quelle date de versement de l’allocation ?','Prélèvement le 1er, versement le 5.'),
  ('','Que se passe-t-il si un membre veut augmenter ou réduire sa contribution ?','Contribution identique pour tous ; aucune modification individuelle.')]),
@@ -94,7 +94,7 @@ Q=[('A. Engagement et contributions',[
  ('','Quels quartiers cibles et quels quartiers exclus ?','Quartiers établis avec sous-sols convertibles ; liste préparée par le comité.'),
  ('★','Quels critères minimaux d’achat (prix, cash-flow projeté, DSCR, état) ?','Prix ≤ 585 000 $, cash-flow ≥ −150 $/mois au taux du marché, DSCR ≥ 0,95.'),
  ('','Interdit-on l’achat de condos ?','Oui pour les deux premières acquisitions.'),
- ('','Quand déclenche-t-on la 2e acquisition ?','Réserve de 6 mois par propriété, P1 louée depuis 6 mois, pré-approbation, vote des 2/3.')]),
+ ('','Quand déclenche-t-on chaque nouvel achat ?','Une fois par an au plus : réserve de 6 mois par maison, pré-approbation, vote des 2/3 ; sinon on saute l’année.')]),
  ('F. Gouvernance',[
  ('★','Composition du conseil (5 membres ?) et durée des mandats ?','5 membres, mandats de 2 ans, renouvellement par moitié.'),
  ('★','Seuils de dépenses et règle de double signature ?','Double signature au-delà de 2 500 $.'),
