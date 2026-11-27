@@ -12,4 +12,4 @@ Version : 27 novembre 2026. Document de discussion. Ce dossier ne constitue ni u
 
 `sources/` contient les scripts qui génèrent ces fichiers (Python : openpyxl, python-pptx, python-docx). `model2.py` est un moteur indépendant qui sert à contrôler le modèle Excel ; les deux donnent les mêmes résultats.
 
-Photos : Wikimedia Commons, sous licences CC0 / CC BY / CC BY-SA. Les auteurs et les licences figurent dans les notes du présentateur. Aucune photo ne montre une propriété détenue par le fonds.
+Photos : Pexels (licence Pexels, usage gratuit), détail dans `sources/photo_credits.json` et dans les notes du présentateur. Photos illustratives : aucune ne montre une propriété détenue par le fonds.

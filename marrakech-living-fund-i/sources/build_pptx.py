@@ -9,7 +9,7 @@ from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_LABEL_POSITION
 from pptx.oxml.ns import qn
 from PIL import Image
 from lxml import etree
-IMG='/tmp/claude-0/-home-user-plugservices/468b4af8-a372-5d5a-93ae-a0f1968f25b8/scratchpad/img/'
+IMG='/tmp/claude-0/-home-user-plugservices/468b4af8-a372-5d5a-93ae-a0f1968f25b8/scratchpad/px/'
 IV=RGBColor(0xF7,0xF3,0xEC); CH=RGBColor(0x1F,0x24,0x21); FO=RGBColor(0x2F,0x4F,0x3E); GO=RGBColor(0xB0,0x8D,0x57)
 GR=RGBColor(0x6B,0x6B,0x66); LG=RGBColor(0xE6,0xDF,0xD3); WH=RGBColor(0xFF,0xFF,0xFF); RD=RGBColor(0x9E,0x3B,0x2F); SAND=RGBColor(0xD9,0xC9,0xAE)
 SERIF='Georgia'; SANS='Calibri'
@@ -124,7 +124,7 @@ notes(s,"Ouverture. Objectif de la rencontre : présenter le concept, montrer le
 
 # 2 VISION
 s=base('Bâtir ensemble ce qu’aucun de nous ne bâtirait seul','La vision',src='Calculs internes, modèle financier MLF I')
-photo(s,'mature.jpg',Inches(.6),Inches(1.75),Inches(6.1),Inches(5.0),label='Quartier résidentiel établi de Calgary — photo illustrative',desc='Rue résidentielle de Calgary')
+photo(s,'mature.jpg',Inches(.6),Inches(1.75),Inches(6.1),Inches(5.0),label='Quartier résidentiel — photo illustrative',desc='Rue résidentielle de Calgary')
 txt(s,Inches(7.2),Inches(1.8),Inches(5.5),Inches(1.4),'Une discipline d’épargne commune, transformée en logements locatifs détenus ensemble à Calgary.',size=18,color=CH,font=SERIF)
 kpi(s,Inches(7.2),Inches(3.3),Inches(2.6),'12','membres fondateurs')
 kpi(s,Inches(9.9),Inches(3.3),Inches(2.8),'1 500 $','par membre, par mois')
@@ -192,7 +192,7 @@ notes(s,"Les deux séries sont égales par construction : la moitié des contrib
 s=base('Ce que le capital permet d’acheter à Calgary','Types de propriétés',src='CREB, références oct. et sept. 2026 ; SCHL 2025 ; liv.rent oct. 2026 ; calculs MLF I (taux 4,75 %, 20 % de mise de fonds)')
 cards=[('downtown.jpg','Condo 2 chambres','≈ 310 000 $','83 500 $','−590 $','Frais de condo élevés, offre excédentaire, cotisations spéciales.','Appartements au centre-ville'),
  ('monterey.jpg','Maison en rangée 3 ch.','≈ 410 000 $','108 100 $','−653 $','Achetable au mois 12, mais négatif et prix en baisse.','Quartier de banlieue'),
- ('mature.jpg','Bungalow + suite légale','585 000 – 720 000 $','186 000 – 205 000 $','−122 à −810 $','Deux loyers. Le meilleur ratio si acheté avec potentiel de travaux.','Maison individuelle'),
+ ('house2.jpg','Bungalow + suite légale','585 000 – 720 000 $','186 000 – 205 000 $','−122 à −810 $','Deux loyers. Le meilleur ratio si acheté avec potentiel de travaux.','Maison individuelle'),
  ('skyline_nw.jpg','Duplex · triplex · fourplex','1,0 – 1,5 M$','≈ 362 000 $','−2 265 $','Hors de portée pour un projet pilote. Étape 2 ou 3.','Quartier résidentiel')]
 for i,(fn,t,price,cap,cf,note,desc) in enumerate(cards):
     x=Inches(.6)+i*Inches(3.08); w=Inches(2.9)
@@ -218,7 +218,7 @@ k=[('564 200 $','référence tous types, oct. 2026 (−0,4 %)'),('−15,3 %','ve
 for i,(b,sm) in enumerate(k):
     x=Inches(.6)+(i%3)*Inches(2.15); y=Inches(5.3)+(i//3)*Inches(.85)
     txt(s,x,y,Inches(2.05),Inches(.4),b,size=20,font=SERIF,color=FO); txt(s,x,y+Inches(.42),Inches(2.05),Inches(.4),sm,size=9.5,color=GR)
-photo(s,'skyline_river.jpg',Inches(7.2),Inches(1.75),Inches(5.55),Inches(2.6),label='Centre-ville de Calgary et rivière Bow',desc='Calgary — rivière Bow et centre-ville')
+photo(s,'skyline_river.jpg',Inches(7.2),Inches(1.75),Inches(5.55),Inches(2.6),label='Tour Telus Sky, centre-ville de Calgary',desc='Calgary — rivière Bow et centre-ville')
 txt(s,Inches(7.2),Inches(4.55),Inches(5.55),Inches(2.4),[('Ce que cela signifie pour nous',{'bold':True,'color':FO,'size':13}),('• Pouvoir de négociation réel : ventes en baisse, inventaire de condos élevé.',{}),('• Loyers d’appartements stables ou en baisse : ne pas compter sur des hausses.',{}),('• Maisons du centre et de l’ouest plus résilientes que le nord-est.',{}),('• Suites secondaires désormais un usage permis dans les zones de faible densité (Ville, 2026) — à confirmer par terrain.',{})],size=12,spacing=4)
 notes(s,"Données et dates :\n• CREB, octobre 2026 (publié le 2 nov. 2026) : référence totale 564 200 $, 1 592 ventes (−15,3 % a/a). Appartements 288 800 $ (−7,9 % a/a), plus de 5 mois d'offre. Rangée 407 500 $.\n• Détachée : 739 400 $ (sept. 2026, CTV). Jumelée : 685 200 $ (Western Standard pour oct. ; Daily Hive donne ce chiffre pour sept. — incertain).\n• SCHL, Calgary RMR 2025 : vacance 5,0 % ; 2 ch. 5,7 % ; loyer moyen 2 ch. 1 914 $ ; loyers de rotation 2 ch. en baisse.\n• liv.rent oct. 2026 : 1 ch. non meublé 1 453 $.\n• Ville de Calgary 2026 : taux résidentiel total 0,0066499.\n• Ville de Calgary : abrogation du rezonage général ; suites secondaires usage permis dans les districts de faible densité après le 4 août 2026 ; programme d'incitatifs aux suites de jardin fermé le 28 sept. 2026. Vérifier le zonage de chaque terrain.\n\nPhoto : "+CREDITS['skyline_river.jpg'])
 
@@ -419,7 +419,7 @@ ln=s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,Inches(.9),Inches(4.2),Inches(2
 for i,(t,b) in enumerate([('30 jours','Choisir le Plan A ou B · confirmer les 12 engagements sur 60 mois · mandater l’avocat'),('60 jours','Constituer la société · signer les deux conventions · ouvrir les comptes'),('90 jours','Premier prélèvement · premier rapport mensuel · pré-qualification des garants')]):
     x=Inches(.9)+i*Inches(3.9)
     txt(s,x,Inches(4.5),Inches(3.6),Inches(1.4),[(t,{'size':20,'font':SERIF,'color':GO}),(b,{'size':12.5,'color':WH})],spacing=4)
-txt(s,Inches(.9),Inches(6.45),Inches(11.5),Inches(.7),'Sources : CREB (oct. 2026) ; SCHL (2025, Income Property) ; Ville de Calgary (taux 2026, suites) ; Banque du Canada (oct. 2026) ; Ratehub, nesto (sept. 2026) ; liv.rent (oct. 2026) ; Alberta Securities Commission, Règlement 45-106. Détails et liens dans les notes et dans le modèle Excel. Photos : Wikimedia Commons, licences CC.',size=9,color=LG,italic=True)
+txt(s,Inches(.9),Inches(6.45),Inches(11.5),Inches(.7),'Sources : CREB (oct. 2026) ; SCHL (2025, Income Property) ; Ville de Calgary (taux 2026, suites) ; Banque du Canada (oct. 2026) ; Ratehub, nesto (sept. 2026) ; liv.rent (oct. 2026) ; Alberta Securities Commission, Règlement 45-106. Détails et liens dans les notes et dans le modèle Excel. Photos : Pexels (licence Pexels).',size=9,color=LG,italic=True)
 notes(s,"Conclusion : demander un engagement de principe aujourd'hui sur trois points : (1) horizon de 60 mois, (2) budget de démarrage de ≈ 9 500 $ pour l'avocat, la constitution et le comptable (≈ 800 $ par membre, ou prélevé sur les premières contributions), (3) mandat au comité provisoire pour revenir avec la convention dans 60 jours.\n\nSOURCES (consultées le 27 nov. 2026) :\n• BNN Bloomberg / CP, 2 nov. 2026 — Calgary home sales drop 15.3% in October : https://www.bnnbloomberg.ca/business/real-estate/2026/11/02/calgary-home-sales-drop-153-in-october-real-estate-board/\n• MPA Magazine — condo and row prices slide in Calgary : https://www.mpamag.com/ca/mortgage-industry/market-updates/calgary-home-sales-fall-as-condo-oversupply-presses-prices-lower/595985\n• Western Standard — Calgary home sales cooled in October : https://www.westernstandard.news/calgary/calgary-homes-sales-cooled-in-october/78503\n• CTV News (sept. 2026 benchmarks) : https://www.ctvnews.ca/calgary/article/calgarys-5-most-expensive-homes-for-sale-right-now-october-2026/\n• CREB, août 2026 stats package : https://www.creb.com/Housing_Statistics/documents/08_2026_Calgary_Monthly_Stats_Package.pdf\n• SCHL, Housing Information Highlights Calgary : https://www03.cmhc-schl.gc.ca/hmip-pimh/en/Dashboard/Print?geographyId=0140\n• SCHL Income Property : https://www.cmhc-schl.gc.ca/en/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/mortgage-loan-insurance-homeownership-programs/cmhc-income-property\n• liv.rent, oct. 2026 : https://liv.rent/blog/rent-reports/october-2026-calgary-and-edmonton-rent-report/\n• Ville de Calgary, taux de taxe 2026 : https://www.calgary.ca/property-owners/taxes/current-rates.html\n• Ville de Calgary, rezonage et suites : https://www.calgary.ca/planning/projects/rezoning.html ; https://www.calgary.ca/development/home-building/secondary-suite-permits.html ; https://www.calgary.ca/backyardsuites\n• Ratehub, taux 5 ans fixes : https://www.ratehub.ca/best-mortgage-rates/5-year/fixed ; nesto : https://www.nesto.ca/mortgage-rates/fixed/5-year/\n• Alberta Securities Commission, émetteur fermé : https://asc.ca/small-business/ ; NI 45-106 consolidé : https://asc.ca/-/media/ASC-Documents-part-1/Regulatory-Instruments/2025/02/6206747--45-106-NI-Consolidation-Effective-September-14-2005.pdf\n\nPHOTOS : "+' | '.join(CREDITS[f] for f in USED if f in CREDITS))
 prs.save('Marrakech_Living_Fund_I_Presentation.pptx')
 print('slides',len(prs.slides)); print('USED',USED); print('MISSING',MISSING)
