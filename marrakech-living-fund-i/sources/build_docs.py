@@ -31,32 +31,27 @@ def tbl(d,rows,widths,size=8.5,head=True):
             if head and i==0: shade(c,'2F4F3E'); r.font.color.rgb=RGBColor(255,255,255); r.bold=True
     return t
 # ---------- EXEC SUMMARY
-d=Document(); setup(d)
-p(d,[('MARRAKECH LIVING FUND I',{'size':17,'bold':True,'color':FO,'font':'Georgia'}),('   Résumé exécutif · novembre 2026',{'size':10,'color':GR})],after=0)
-p(d,'Document de discussion destiné aux 12 membres fondateurs. Ne constitue pas une offre de valeurs mobilières ni un conseil juridique, fiscal ou financier. Aucun rendement n’est garanti.',size=7.5,italic=True,color=GR,after=4)
-h(d,'Le concept')
-p(d,'Douze investisseurs basés au Canada mettent en commun 1 500 $ par mois selon le principe du Ndjangui (tontine rotative). Chaque mois, les 18 000 $ collectés sont divisés : 9 000 $ sont versés à un membre selon un calendrier tiré au sort (une fois par cycle de 12 mois) ; 9 000 $ constituent le capital d’une société qui achète et loue des logements à Calgary. L’allocation de 9 000 $ n’est pas un rendement : c’est l’argent des membres, avancé ou retenu par le groupe.')
-h(d,'Chiffres clés (vérifiés)')
-tbl(d,[['Contribution collective','Capital du fonds / mois','Capital après 12 mois','Capital requis par maison','Maisons achetées (base)','Valeur nette an 5 (base)'],['18 000 $ / mois','9 000 $ an 1 · 18 000 $ ensuite','108 000 $','≈ 207 300 $','4 : mois 19, 31, 44, 57','1,07 M$ · 1,10x les 972 000 $ apportés']],[2.9,3.0,2.5,2.8,3.3,3.6],size=8.5)
-p(d,'Plan A, scénario de base. Scénarios prudent et optimiste à l’an 5 : 0,94x et 1,26x. Avant impôt et frais de vente.',size=7.5,italic=True,color=GR,after=3)
-h(d,'Ce que l’analyse a révélé')
-for t in ['Aux prix d’octobre 2026 (CREB) et à un taux d’environ 4,75 %, aucun type de propriété n’a de cash-flow positif avec 20 % de mise de fonds. Le condo est le pire choix (−590 $/mois, frais de condo élevés, prix −7,9 % sur un an).',
- 'Une maison par année exige ≈ 210 000 $ de capital neuf chaque année ; le partage 50/50 n’en produit que 108 000 $. Il faut 18 000 $ par mois au fonds dès le mois 13.',
- 'La rotation crée un prêt sans intérêt des derniers rangs vers les premiers (jusqu’à 8 250 $) : le risque de défaut repose sur les premiers bénéficiaires.',
- 'Une société nouvelle ne se qualifie pas seule : il faudra 3 ou 4 membres garants. Une banque ne financera pas une tontine.',
- 'Vendre des actions à 12 personnes est un placement de valeurs mobilières en Alberta (Règlement 45-106) : une dispense doit être confirmée par un avocat avant d’accepter le premier dollar. Le mot « Fund » est à éviter dans la dénomination légale.']:
-    p(d,'• '+t,after=1)
-h(d,'Recommandation')
-for t in ['Plan A : Ndjangui 50/50 pendant 12 mois, puis 100 % des 1 500 $ au fonds pendant 48 mois. Plan B (alternative) : Ndjangui maintenu et contribution portée à 2 250 $ dès le mois 13. Même capital au fonds ; seul le coût pour les membres change.',
- 'Deux conventions, deux comptes : caisse rotative privée entre membres ; société albertaine (convention unanime des actionnaires) qui ne reçoit que la part capital. Holdco + PropCo dès la 2e propriété.',
- 'Stratégie D, une maison par année (mois 19, 31, 44, 57) : chaque fois un bungalow ≈ 585 000 $ dans un quartier établi, créer une suite légale (≈ 65 000 $), louer deux logements (≈ 4 100 $/mois). Cash-flow ≈ −122 $/mois (base), DSCR 0,95 : l’équilibre au mieux ; la richesse vient du remboursement du capital (≈ 10 000 $/an) et de la valeur créée.',
- 'Gestion externe, double signature au-delà de 2 500 $, rapport mensuel, réserve de 6 mois par maison. Chaque achat n’a lieu que si le déclencheur de réserve est atteint ; sinon on saute l’année. Dette ≈ 1,9 M$ à l’an 5 : prévoir un prêteur de portefeuille dès la 3e maison.']:
-    p(d,'• '+t,after=1)
-h(d,'Risques principaux')
-p(d,'Défaut d’un membre · refus de financement · hausse des taux · dépassement de travaux · vacance · conflits entre membres · illiquidité (horizon de 10 ans et plus). Chaque risque a une mesure d’atténuation dans la présentation (diapositive 15).')
-h(d,'Prochaines étapes')
-tbl(d,[['30 jours','60 jours','90 jours'],['Choisir le Plan A ou B ; confirmer les 12 engagements sur 60 mois ; mandater un avocat (sociétés et valeurs mobilières) et un fiscaliste ; budget de démarrage ≈ 9 500 $.','Constituer la société ; signer la convention Ndjangui et la convention unanime ; ouvrir deux comptes avec double signature.','Premier prélèvement ; premier rapport mensuel ; pré-qualification confidentielle des garants par un courtier.']],[6,6,6],size=8.5)
-p(d,'Sources : CREB oct. 2026 (via BNN Bloomberg, MPA, Western Standard) ; SCHL, Calgary 2025 et Income Property ; Ville de Calgary, taux 2026 ; Banque du Canada (28 oct. 2026) ; Ratehub, nesto ; liv.rent ; ASC, Règlement 45-106. Modèle : Marrakech_Living_Fund_I_Modele_financier.xlsx.',size=7,italic=True,color=GR,after=0)
+d=Document(); setup(d,1.5)
+p(d,[('MARRAKECH LIVING FUND I',{'size':16,'bold':True,'color':FO,'font':'Georgia'}),('   Mémorandum de synthèse · 28 novembre 2026',{'size':9.5,'color':GR})],after=0)
+p(d,'Document confidentiel de discussion à l’intention des douze membres fondateurs. Il ne constitue ni une offre de valeurs mobilières, ni un prospectus, ni un conseil juridique, fiscal ou financier. Aucun rendement n’est garanti.',size=7.5,italic=True,color=GR,after=3)
+h(d,'Préambule',10)
+p(d,'Attendu que douze personnes établies au Canada souhaitent mettre en commun une épargne disciplinée selon le principe du Ndjangui ; attendu qu’elles visent l’acquisition d’une maison locative par année à Calgary ; et attendu qu’elles ont demandé l’examen de quatre prix cibles, les parties prenantes conviennent de retenir les constats et la recommandation qui suivent.',size=9,after=2)
+h(d,'Article 1 — Du mécanisme',10)
+p(d,'Chaque membre verse 1 500 $ par mois, soit 18 000 $ pour le groupe. Pendant les douze premiers mois, 9 000 $ sont remis chaque mois à un membre désigné par tirage (allocation rotative, qui n’est pas un rendement) et 9 000 $ constituent le capital du fonds. À compter du mois 13, la totalité des 18 000 $ est affectée au fonds (Plan A) ; à défaut, la contribution est portée à 2 250 $ pour maintenir la rotation (Plan B).',size=9,after=2)
+h(d,'Article 2 — Des options examinées (scénario de base, taux de 4,75 %)',10)
+tbl(d,[['Prix cible','Type de bien','Cash-flow / mois à 20 %','Mise de fonds « positive »','Cash-flow / mois','Maisons en 5 ans','Gain / membre / mois*'],
+ ['200 000 $','Condo ancien','−222 $','46 %','+73 $','5','62 $'],['350 000 $','Condo récent / rangée','−488 $','50 %','+108 $','4','97 $'],
+ ['450 000 $','Jumelé','−423 $','43 %','+164 $','4','115 $'],['550 000 $','Bungalow avec suite légale','−90 $','30 %','+223 $','4','248 $']],[1.9,3.2,2.6,2.6,2.0,1.9,2.4],size=8)
+p(d,'* Hausse de la valeur nette du fonds au-delà du capital apporté, par membre et par mois sur 60 mois ; valeur non versée en argent, avant impôt et frais de vente. Les montants négatifs sont présentés tels quels, conformément à l’obligation de ne pas induire en erreur.',size=7,italic=True,color=GR,after=2)
+h(d,'Article 3 — De la stratégie retenue',10)
+p(d,'Le fonds acquiert, au prix maximal de 550 000 $, des bungalows de quartiers établis comportant une suite secondaire déjà légale, avec une mise de fonds de 30 %. Chaque maison encaisse deux loyers (≈ 3 900 $/mois) et dégage environ +223 $ par mois après hypothèque (DSCR 1,10). Le capital requis par maison est d’environ 197 300 $, réserve de six mois comprise. Les acquisitions ont lieu vers les mois 18, 30, 41 et 53, sous réserve de la condition de réserve, d’une pré-approbation écrite et d’un vote des deux tiers.',size=9,after=2)
+h(d,'Article 4 — Des projections à cinq ans',10)
+tbl(d,[['Fin de l’an 5','Prudent (5,5 %)','Base (4,75 %)','Optimiste (4,25 %)'],['Maisons · logements','4 · 8','4 · 8','4 · 8'],['Valeur nette du fonds','1 041 000 $','1 150 000 $','1 282 000 $'],['Capital apporté','972 000 $','972 000 $','972 000 $'],['Valeur de la part d’un membre','86 700 $','95 900 $','106 800 $'],['Gain économique moyen / membre / mois','95 $','248 $','430 $'],['Cash-flow immobilier, an 5','−4 400 $','+11 400 $','+19 300 $']],[6.2,3.6,3.6,3.6],size=8)
+p(d,'Chaque membre verse 90 000 $ sur cinq ans, reçoit 9 000 $ par la rotation, et détient une part d’environ 95 900 $ dans le scénario de base. Les années 1 et 2 portent les frais de démarrage et d’acquisition ; la valeur de la part y est légèrement inférieure au capital apporté. Aucune distribution n’est prévue avant la sixième année.',size=9,after=2)
+h(d,'Article 5 — Déclarations et réserves',10)
+p(d,'(a) La vente d’actions aux membres constitue un placement de valeurs mobilières en Alberta ; une dispense de prospectus (Règlement 45-106, art. 2.4 ou 2.5) doit être confirmée par un avocat avant tout encaissement. (b) Le financement exigera trois ou quatre garants personnels ; la dette atteint environ 1,5 M$ à l’an 5. (c) À un taux de 5,5 %, chaque maison revient à l’équilibre. (d) Les prix, loyers et taux sont des estimations de novembre 2026 (CREB, SCHL, Ville de Calgary, Banque du Canada) et non des engagements.',size=9,after=2)
+h(d,'Article 6 — Des prochaines étapes',10)
+p(d,'Dans les 30 jours : choisir le Plan A ou B et confirmer les douze engagements sur 60 mois. Dans les 60 jours : mandater l’avocat et le fiscaliste, constituer la société, signer la convention Ndjangui et la convention unanime des actionnaires. Dans les 90 jours : premier prélèvement, premier rapport mensuel, pré-qualification des garants.',size=9,after=0)
 d.save('Marrakech_Living_Fund_I_Resume_executif.docx')
 
 # ---------- QUESTIONS
@@ -87,12 +82,12 @@ Q=[('A. Engagement et contributions',[
  ('★','Quels membres acceptent de se porter garants personnels du prêt hypothécaire ?','Identifier 3 ou 4 garants avant le mois 18.'),
  ('','Les garants sont-ils compensés, et comment ?','Frais de garantie annuels de 0,5 à 1 % ou actions privilégiées.'),
  ('','Les autres membres indemnisent-ils les garants en cas d’appel de la garantie ?','Oui, au prorata, par convention d’indemnisation.'),
- ('','Mise de fonds visée : le minimum de 20 % ou plus ?','20 % minimum ; 25 % si le capital le permet sans réduire la réserve.'),
+ ('★','Mise de fonds : le minimum de 20 % ou 30 % ?','30 % : chaque maison est positive dès sa location ; à 20 %, elle est déficitaire.'),
  ('','Terme fixe de 5 ans ou terme plus court ?','Fixe 5 ans pour la stabilité du cash-flow.')]),
  ('E. Stratégie d’investissement',[
- ('★','Adopte-t-on la stratégie D (bungalow à transformer avec suite légale) comme stratégie principale ?','Oui.'),
+ ('★','Quel prix cible retient-on parmi 200 000 $, 350 000 $, 450 000 $ et 550 000 $ ?','550 000 $ : bungalow avec suite légale existante (seule option positive avec 30 % de mise de fonds).'),
  ('','Quels quartiers cibles et quels quartiers exclus ?','Quartiers établis avec sous-sols convertibles ; liste préparée par le comité.'),
- ('★','Quels critères minimaux d’achat (prix, cash-flow projeté, DSCR, état) ?','Prix ≤ 585 000 $, cash-flow ≥ −150 $/mois au taux du marché, DSCR ≥ 0,95.'),
+ ('★','Quels critères minimaux d’achat (prix, suite, DSCR, état) ?','Prix ≤ 550 000 $, suite déjà inscrite au registre de la Ville, DSCR ≥ 1,10, inspection sans défaut majeur.'),
  ('','Interdit-on l’achat de condos ?','Oui pour les deux premières acquisitions.'),
  ('','Quand déclenche-t-on chaque nouvel achat ?','Une fois par an au plus : réserve de 6 mois par maison, pré-approbation, vote des 2/3 ; sinon on saute l’année.')]),
  ('F. Gouvernance',[
