@@ -39,19 +39,21 @@ p(d,'Lettre aux 12 membres fondateurs · Pourquoi ce projet a du sens pour vous'
 def hh(t): return p(d,t,size=11,bold=True,color=FO,after=1)
 def para(t,after=4): return p(d,t,size=10,after=after)
 hh('L’idée')
-para('Chacun de nous verse 1 500 $ par mois pendant cinq ans. Ensemble, nous achetons six petits immeubles de 6 logements à Grande Prairie, en Alberta : 36 logements. Les locataires paient les hypothèques. Avec le temps, votre part prend de la valeur.')
+para('Chacun de nous verse 1 500 $ par mois pendant cinq ans. Ensemble, nous achetons six petits immeubles de 6 logements à Grande Prairie, en Alberta : 36 logements. Les locataires paient les hypothèques. Dès la sixième année, les loyers nets vous sont versés chaque trimestre, et votre part continue de prendre de la valeur.')
 hh('Pourquoi Grande Prairie')
 para('Les logements à louer y sont rares : 2,3 % de logements libres selon la SCHL, moins de 2 % selon la Ville. Grande Prairie sert plus de 300 000 personnes du nord-ouest de l’Alberta. Sa population doit croître de 1,6 % par an. Et un logement y coûte environ 120 000 $, deux fois moins qu’à Calgary, pour un loyer proche. C’est là que nos loyers paient le plus de dette.')
+hh('Pourquoi l’Alberta')
+para('En Alberta, les loyers suivent le marché, sans plafond annuel. Il n’y a pas de taxe à l’achat, seulement un petit frais d’enregistrement. Les travaux ne paient que la TPS de 5 %. Au Québec, en Ontario ou en Colombie-Britannique, les hausses de loyer sont encadrées et l’achat est taxé.')
 hh('Comment cela fonctionne')
-para('Année 1 : la tontine. Chaque mois, un membre reçoit 9 000 $ ; le fonds garde 9 000 $. Années 2 à 5 : les 18 000 $ par mois vont au fonds, qui achète un immeuble tous les 8 à 10 mois avec 15 % de mise de fonds. La SCHL assure le prêt sur 45 ans, ce qui garde les paiements bas. Ensuite, vous ne versez plus rien : les loyers remboursent les prêts.')
+para('Année 1 : la tontine. Chaque mois, un membre reçoit 9 000 $ ; le fonds garde 9 000 $. Années 2 à 5 : les 18 000 $ par mois vont au fonds, qui achète un immeuble tous les 8 à 10 mois avec 15 % de mise de fonds. La SCHL assure le prêt sur 45 ans, ce qui garde les paiements bas. Ensuite, vous ne versez plus rien : les loyers paient les prêts et le surplus vous revient.')
 hh('Un immeuble, chaque mois')
 tbl(d,[['Loyers','Dépenses','Hypothèque','Surplus','Les loyers peuvent baisser de'],['7 500 $','3 350 $','2 570 $','+1 580 $','27 % avant une perte']],[3.2,3.2,3.2,3.2,4.6],size=9.5)
 p(d,'',after=2)
 hh('Ce que vous mettez, ce que vous possédez')
-tbl(d,[['Si tout est vendu après…','5 ans','10 ans','15 ans','25 ans'],['Votre apport net','81 000 $','81 000 $','81 000 $','81 000 $'],['Votre part — base','71 200 $','189 200 $','342 800 $','794 100 $'],['Votre part — prudent','53 500 $','123 500 $','219 400 $','516 900 $'],['Rendement annuel — base / prudent','−5,7 % / −18,3 %','12,2 % / 6,0 %','12,4 % / 8,4 %','10,8 % / 8,7 %']],[5.2,3.1,3.1,3.1,3.1],size=9.5)
+tbl(d,[['Après…','5 ans','10 ans','15 ans','25 ans'],['Votre apport net','81 000 $','81 000 $','81 000 $','81 000 $'],['Revenus reçus (cumul) — base','—','77 200 $','160 600 $','380 300 $'],['Revenus + valeur de votre part — base','71 200 $','180 400 $','306 200 $','629 700 $'],['Revenus + valeur de votre part — prudent','53 500 $','117 800 $','194 000 $','390 100 $'],['Rendement annuel — base / prudent','−5,7 % / −18,3 %','14,1 % / 6,1 %','16,0 % / 9,7 %','16,4 % / 11,3 %']],[5.2,3.1,3.1,3.1,3.1],size=9.5)
 p(d,'Votre apport net : 90 000 $ versés moins les 9 000 $ de la tontine. Montants après frais de vente et impôt de la société, avant votre impôt personnel. Aucun rendement n’est garanti.',size=8,italic=True,color=GR,after=4)
 hh('Ce que vous devez savoir')
-para('Il faut garder les immeubles au moins 10 ans : une vente avant 5 ans fait perdre de l’argent. Les surplus ne vous sont pas versés tant que les prêts ne sont pas remboursés, vers l’an 18. Ensuite, les loyers nets pourraient représenter environ 3 100 $ par mois et par membre (1 100 $ en scénario prudent). La SCHL demande que les emprunteurs aient ensemble une valeur nette d’environ 159 000 $ par immeuble. L’économie de la région dépend en partie de l’énergie.')
+para('Dès l’an 6, vous recevez environ 3 700 à 6 400 $ par trimestre (2 300 à 3 900 $ en scénario prudent). Il faut garder les immeubles au moins 10 ans : une vente avant 5 ans fait perdre de l’argent. Si un immeuble devient moins rentable au renouvellement de son prêt, le fonds rembourse d’abord ce prêt avant de verser des revenus. La SCHL demande que les emprunteurs aient ensemble une valeur nette d’environ 159 000 $ par immeuble. L’économie de la région dépend en partie de l’énergie.')
 hh('Ce que nous vous demandons')
 para('Dans les 30 jours, confirmez votre engagement de 60 mois. Nous créerons ensuite la société, avec un avocat et un comptable, et nous ferons le premier prélèvement dans les 90 jours.',after=0)
 d.save('Marrakech_Living_Fund_I_Resume_executif.docx')
@@ -108,9 +110,9 @@ Q=[('A. Engagement et contributions',[
  ('','Quel horizon de détention et quand vote-t-on sur une sortie ?','Au moins 10 ans : une vente avant 5 ans fait perdre de l’argent ; après 10 ans, le rendement annuel est d’environ 12 % (base) et 6 % (prudent). À l’an 10, les membres votent sur la suite.')]),
  ('H. Gestion, distributions et transparence',[
  ('','Gestion interne ou externe ?','Externe : une firme de gestion locale à Grande Prairie, choisie sur 3 soumissions.'),
- ('','Quand les premières distributions aux membres sont-elles possibles ?','Aucune tant que les hypothèques ne sont pas remboursées (≈ an 18) : le surplus sert d’abord à rembourser les prêts ; ensuite, au plus 50 % du surplus est versé aux membres.'),
+ ('','Quand les premières distributions aux membres sont-elles possibles ?','Dès l’an 6, chaque trimestre : tout le surplus au-delà de la réserve et d’un coussin de 25 000 $ est versé aux membres (≈ 3 700 à 6 400 $ par membre par trimestre, scénario de base).'),
  ('★','Quel rapport mensuel les membres recevront-ils, et qui y a accès ?','Rapport mensuel aux 12 membres et accès en lecture au compte bancaire ; examen annuel par un CPA.'),
- ('★','Que fait-on des loyers nets accumulés ?','À partir de l’an 6, ils remboursent les hypothèques par anticipation (15 % du prêt initial par an au plus), après la réserve de 6 mois et un coussin de 25 000 $ ; la dette est éteinte vers l’an 18 (an 22 en scénario prudent).'),
+ ('★','Que fait-on des loyers nets accumulés ?','Ils sont versés aux membres chaque trimestre dès l’an 6 (meilleur rendement : 16,4 % par an sur 25 ans en base). Règle de sécurité : si la couverture d’un immeuble passe sous 1,30 au renouvellement, le fonds rembourse ce prêt en priorité.'),
  ('','Comment les différends sont-ils réglés ?','Médiation, puis arbitrage exécutoire à Calgary, en vertu de l’Arbitration Act de l’Alberta.')])]
 n=0
 for sec,items in Q:

@@ -6,7 +6,7 @@ Version : 27 novembre 2026. Document de discussion. Ce dossier ne constitue ni u
 
 | Livrable | Fichier |
 |---|---|
-| 1. Présentation simplifiée (12 diapositives, notes du présentateur) | `Marrakech_Living_Fund_I_Presentation.pptx` / `.pdf` |
+| 1. Présentation (15 diapositives, style haut de gamme, notes du présentateur) | `Marrakech_Living_Fund_I_Presentation.pptx` / `.pdf` |
 | 2. Modèle financier (une maison par année, jusqu’à 5 maisons, 3 scénarios, 60 mois) | `Marrakech_Living_Fund_I_Modele_financier.xlsx` |
 | 3. Lettre d'une page aux membres | `Marrakech_Living_Fund_I_Resume_executif.docx` / `.pdf` |
 | 4. Questions à trancher (40, dont 21 avant le premier dollar) | `Marrakech_Living_Fund_I_Questions_a_trancher.docx` / `.pdf` |

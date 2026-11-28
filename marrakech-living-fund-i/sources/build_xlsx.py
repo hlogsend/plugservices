@@ -82,6 +82,20 @@ for sc in ('Prudent','Base','Optimiste'):
 ws.cell(rr+1,1,'Achats (scénario de base) : mois '+', '.join(map(str,GP['Base']['buys']))+' · 6 immeubles, 36 logements · dette remboursée vers l’an 18 (an 22 en prudent).')
 ws.cell(rr+2,1,'Après frais de vente (4,5 %) et impôt de la société sur le gain, avant impôt personnel. Dépenses et loyers augmentent au même rythme. Aucun rendement n’est garanti.')
 widths(ws,{'A':58,'B':16,'C':16,'D':16,'E':16,'F':16})
+DO=_j5.load(open('dist_out.json'))
+r1=rr+4
+ws.cell(r1,1,'VERSER LES LOYERS CHAQUE TRIMESTRE OU REMBOURSER LES PRÊTS ? (par membre)').font=Font(bold=True,color=GOLD)
+hdr(ws,r1+1,['Politique dès l’an 6','Total reçu + part à 10 ans','Rendement 10 ans','Total reçu + part à 25 ans','Rendement 25 ans','Dette à 25 ans'])
+lab={'dist':'A · Verser chaque trimestre (recommandée)','mix':'B · Mixte 50 / 50','prepay':'C · Rembourser d’abord'}
+k=r1+2
+for sc in ('Base','Prudent'):
+    for mode in ('dist','mix','prepay'):
+        e=DO[f'{sc}_{mode}']['res']
+        vals=[f'{lab[mode]} — {sc.lower()}',round(e['10']['total']),round(e['10']['irr'],4),round(e['25']['total']),round(e['25']['irr'],4),round(e['25']['debt'])]
+        for j,v in enumerate(vals):
+            c=ws.cell(k,1+j,v); c.number_format=PCT if j in (2,4) else CUR
+        k+=1
+ws.cell(k+1,1,'A verse le surplus au-delà de la réserve et d’un coussin de 25 000 $ chaque trimestre ; B en rembourse la moitié et verse le reste ; C rembourse d’abord les prêts (15 % du prêt initial par an au plus), puis verse.')
 
 # ---------------- Hypothèses
 H_=wb.create_sheet('Hypothèses'); ws=H_
