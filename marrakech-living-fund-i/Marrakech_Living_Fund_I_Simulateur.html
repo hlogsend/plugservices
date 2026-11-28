@@ -101,6 +101,7 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
         <button class="seg city" data-city="sas" aria-pressed="false">Saskatoon</button>
         <button class="seg city" data-city="reg" aria-pressed="false">Regina</button>
         <button class="seg city" data-city="wpg" aria-pressed="false">Winnipeg</button>
+        <button class="seg city" data-city="mli" aria-pressed="false">6 logements MLI (5 %)</button>
       </div>
       <div class="preset" role="group" aria-label="Prix cible">
         <label>Prix cible</label>
@@ -120,6 +121,7 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
       <button class="tab" role="tab" id="t-dash" aria-controls="dash" aria-selected="true">Tableau de bord</button>
       <button class="tab" role="tab" id="t-asm" aria-controls="asm" aria-selected="false">Hypothèses</button>
       <button class="tab" role="tab" id="t-house" aria-controls="house" aria-selected="false">Une maison</button>
+      <button class="tab" role="tab" id="t-exit" aria-controls="exit" aria-selected="false">Revente</button>
       <button class="tab" role="tab" id="t-month" aria-controls="month" aria-selected="false">Flux mensuel</button>
       <button class="tab" role="tab" id="t-method" aria-controls="method" aria-selected="false">Méthode</button>
     </nav>
@@ -170,6 +172,12 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
   <div class="panel"><h2>Sensibilité : cash-flow mensuel selon le taux et le loyer</h2><p class="sub">Mise de fonds et autres hypothèques inchangées</p><div class="tblwrap"><table id="tSens"></table></div></div>
 </section>
 
+<!-- EXIT -->
+<section role="tabpanel" id="exit" aria-labelledby="t-exit" hidden>
+  <div class="panel"><h2>Si tous les biens sont vendus après 5, 10, 15, 20 ou 25 ans</h2><p class="sub">Contributions pendant 60 mois, aucun achat après l’an 5, biens conservés jusqu’à la vente ; après frais de vente et impôt de la société sur le gain, avant impôt personnel. Le TRI suit les flux réels d’un membre.</p><div class="tblwrap"><table id="tExit"></table></div></div>
+  <div class="panel"><h2>Part d’un membre selon l’année de vente</h2><p class="sub">Comparée à son apport net au fonds</p><div class="chartbox"><canvas id="cExit"></canvas></div></div>
+</section>
+
 <!-- MONTHLY -->
 <section role="tabpanel" id="month" aria-labelledby="t-month" hidden>
   <div class="panel"><h2>Flux mensuel du fonds</h2><p class="sub">60 mois, scénario actif</p><div class="tblwrap"><table id="tMonth"></table></div></div>
@@ -185,7 +193,7 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
       <p><strong>Hypothèque.</strong> Taux nominal composé semestriellement (convention canadienne), paiements mensuels. Les prix et la valeur après travaux suivent l’indice d’appréciation ; les loyers suivent l’indice de croissance des loyers. Les taxes foncières sont calculées sur le prix d’achat.</p>
       <p><strong>Pendant les travaux.</strong> Aucun loyer ; le fonds paie hypothèque, taxes, assurance et services publics.</p>
       <p><strong>Non modélisé.</strong> Impôt de la société, frais de vente, refinancement, inflation des frais d’administration, vacance prolongée au-delà du taux saisi.</p>
-      <p><strong>Contrôle.</strong> Avec le scénario de base et l’option à 550 000 $ (hypothèses par défaut), le simulateur donne les mêmes résultats que le modèle Excel (Marrakech_Living_Fund_I_Modele_financier.xlsx) : achats aux mois 18, 29, 41 et 52, valeur nette de 1 174 717 $ à la fin de l’an 5.</p><p><strong>Villes.</strong> Les boutons Calgary, Edmonton, Saskatoon, Regina et Winnipeg chargent une maison type à deux logements, ses loyers, son taux de taxe foncière, ses frais de clôture (taxe de mutation du Manitoba comprise) et la mise de fonds qui la rend positive. Hors Alberta, la société doit s’enregistrer comme société extraprovinciale ; à Winnipeg, les hausses de loyer sont encadrées (1,8 % en 2026).</p><p><strong>Prix cibles.</strong> Les boutons 200 k$, 350 k$, 450 k$ et 550 k$ chargent un type de bien, ses loyers et frais estimatifs, et la mise de fonds qui le rend positif (DSCR ≥ 1,10). Les montants négatifs sont affichés tels quels : ils montrent ce qu’il faut corriger.</p>
+      <p><strong>Contrôle.</strong> Avec le scénario de base et l’option à 550 000 $ (hypothèses par défaut), le simulateur donne les mêmes résultats que le modèle Excel (Marrakech_Living_Fund_I_Modele_financier.xlsx) : achats aux mois 18, 29, 41 et 52, valeur nette de 1 174 717 $ à la fin de l’an 5.</p><p><strong>Revente.</strong> L’onglet Revente prolonge la projection jusqu’à 25 ans : contributions pendant 60 mois, aucun achat après l’an 5, appréciation et croissance des loyers « après l’an 5 » saisies dans les hypothèses, frais de vente et impôt de la société sur le gain (≈ 23,3 % du gain, avant remboursement au titre de dividendes), avant impôt personnel.</p><p><strong>6 logements MLI.</strong> Ce bouton charge un immeuble existant de 6 logements à Edmonton financé par le programme MLI Select de la SCHL : 5 % de mise de fonds, prime de 4 % ajoutée au prêt, amortissement de 50 ans, taux de 4,10 %, un achat tous les 6 mois, 8 immeubles au maximum. Ce programme exige au moins 5 logements, un engagement de loyers abordables et une valeur nette des emprunteurs d’au moins 25 % du prêt.</p><p><strong>Villes.</strong> Les boutons Calgary, Edmonton, Saskatoon, Regina et Winnipeg chargent une maison type à deux logements, ses loyers, son taux de taxe foncière, ses frais de clôture (taxe de mutation du Manitoba comprise) et la mise de fonds qui la rend positive. Hors Alberta, la société doit s’enregistrer comme société extraprovinciale ; à Winnipeg, les hausses de loyer sont encadrées (1,8 % en 2026).</p><p><strong>Prix cibles.</strong> Les boutons 200 k$, 350 k$, 450 k$ et 550 k$ chargent un type de bien, ses loyers et frais estimatifs, et la mise de fonds qui le rend positif (DSCR ≥ 1,10). Les montants négatifs sont affichés tels quels : ils montrent ce qu’il faut corriger.</p>
       <p><strong>Sources des hypothèses par défaut.</strong> CREB (références d’octobre 2026) ; SCHL (vacance et loyers 2025 à Calgary) ; Ville de Calgary (taux de taxe 2026 : 0,66499 %) ; Banque du Canada (taux directeur, 28 oct. 2026) ; Ratehub et nesto (taux 5 ans fixes, sept. 2026). Ce sont des estimations, pas des offres ni des garanties.</p>
     </div>
   </div>
@@ -194,19 +202,20 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
 
 <script>
 const PRESETS={
-  Prudent:{rate:5.5,vac:7,rg:0,app:[-3,0,1,1,1],over:20,cashInt:2},
-  Base:{rate:4.75,vac:5,rg:2,app:[0,2,2,2,2],over:0,cashInt:2.5},
-  Optimiste:{rate:4.25,vac:3,rg:3,app:[2,4,4,4,4],over:0,cashInt:3}
+  Prudent:{rate:5.5,vac:7,rg:0,app:[-3,0,1,1,1],over:20,cashInt:2,appLong:1,rgLong:1.5},
+  Base:{rate:4.75,vac:5,rg:2,app:[0,2,2,2,2],over:0,cashInt:2.5,appLong:2,rgLong:2},
+  Optimiste:{rate:4.25,vac:3,rg:3,app:[2,4,4,4,4],over:0,cashInt:3,appLong:3,rgLong:3}
 };
 const DEFAULTS={members:12,fund:[750,1500,1500,1500,1500],rot:[750,0,0,0,0],setup:9500,admin:5200,
   amort:25,tax:0.66499,price:550000,reno:5000,arv:570000,rent:3900,fee:0,ins:180,util:150,mgmt:8,maint:5,capex:4,
-  closing:6300,dp:30,rm:2,resm:6,maxH:5,gap:10,minM:12,mode:'auto',manual:[18,29,41,52,0]};
+  closing:6300,dp:30,rm:2,resm:6,maxH:5,gap:10,minM:12,mode:'auto',manual:[18,29,41,52,0],prem:0,sellCost:4.5,cgTax:23.33};
 const CITIES={
-  cal:{price:550000,rent:3900,fee:0,ins:180,util:150,reno:5000,arv:570000,maint:5,capex:4,dp:30,rm:2,tax:0.66499,closing:6300},
-  edm:{price:450000,rent:3300,fee:0,ins:170,util:150,reno:5000,arv:465000,maint:5,capex:4,dp:34,rm:2,tax:1.03,closing:6000},
-  sas:{price:420000,rent:3150,fee:0,ins:170,util:150,reno:5000,arv:435000,maint:5,capex:4,dp:35,rm:2,tax:1.2,closing:7500},
-  reg:{price:350000,rent:2850,fee:0,ins:160,util:150,reno:5000,arv:360000,maint:5,capex:4,dp:30,rm:2,tax:1.3,closing:7200},
-  wpg:{price:400000,rent:3100,fee:0,ins:170,util:150,reno:5000,arv:415000,maint:5,capex:4,dp:32,rm:2,tax:1.2,closing:12000}};
+  cal:{price:550000,rent:3900,fee:0,ins:180,util:150,reno:5000,arv:570000,maint:5,capex:4,dp:30,rm:2,tax:0.66499,closing:6300,prem:0,amort:25,maxH:5,gap:10},
+  edm:{price:450000,rent:3300,fee:0,ins:170,util:150,reno:5000,arv:465000,maint:5,capex:4,dp:34,rm:2,tax:1.03,closing:6000,prem:0,amort:25,maxH:5,gap:10},
+  sas:{price:420000,rent:3150,fee:0,ins:170,util:150,reno:5000,arv:435000,maint:5,capex:4,dp:35,rm:2,tax:1.2,closing:7500,prem:0,amort:25,maxH:5,gap:10},
+  reg:{price:350000,rent:2850,fee:0,ins:160,util:150,reno:5000,arv:360000,maint:5,capex:4,dp:30,rm:2,tax:1.3,closing:7200,prem:0,amort:25,maxH:5,gap:10},
+  mli:{price:565000,rent:6000,fee:0,ins:400,util:600,reno:15000,arv:575000,maint:5,capex:4,dp:5,rm:2,tax:1.03,closing:20000,prem:4,amort:50,rate:4.10,maxH:8,gap:6},
+  wpg:{price:400000,rent:3100,fee:0,ins:170,util:150,reno:5000,arv:415000,maint:5,capex:4,dp:32,rm:2,tax:1.2,closing:12000,prem:0,amort:25,maxH:5,gap:10}};
 const TIERS={
   200000:{price:200000,rent:1600,fee:480,ins:35,util:0,reno:2000,arv:205000,maint:3,capex:2,dp:46,rm:2,lab:'Condo 1–2 ch.'},
   350000:{price:350000,rent:2150,fee:380,ins:45,util:0,reno:3000,arv:360000,maint:4,capex:3,dp:50,rm:2,lab:'Condo récent / rangée'},
@@ -233,8 +242,12 @@ const FIELDS=[
    {k:'rent',l:'Loyer total',u:'$/mois',step:50},{k:'fee',l:'Frais de condo',u:'$/mois',step:10},{k:'ins',l:'Assurance',u:'$/mois',step:10},
    {k:'util',l:'Services publics payés',u:'$/mois',step:10},{k:'mgmt',l:'Gestion',u:'% loyer',step:0.5},
    {k:'maint',l:'Entretien',u:'% loyer',step:0.5},{k:'capex',l:'Réserve gros travaux',u:'% loyer',step:0.5},
-   {k:'closing',l:'Frais de clôture',u:'$',step:100},{k:'dp',l:'Mise de fonds',u:'%',step:1},
+   {k:'closing',l:'Frais de clôture',u:'$',step:100},{k:'dp',l:'Mise de fonds',u:'%',step:1},{k:'prem',l:'Prime SCHL ajoutée au prêt',u:'%',step:0.25},
    {k:'rm',l:'Délai avant location',u:'mois',step:1},
+ ]},
+ {g:'Revente (onglet Revente)',items:[
+   {k:'appLong',l:'Appréciation annuelle après l’an 5',u:'%',step:0.5,preset:true},{k:'rgLong',l:'Croissance des loyers après l’an 5',u:'%',step:0.5,preset:true},
+   {k:'sellCost',l:'Frais de vente',u:'% du prix',step:0.5},{k:'cgTax',l:'Impôt de la société sur le gain',u:'% du gain',step:0.5},
  ]},
  {g:'Fonds et règles d’achat',items:[
    {k:'setup',l:'Frais de démarrage',u:'$',step:500},{k:'admin',l:'Frais annuels du fonds',u:'$/an',step:100},
@@ -247,44 +260,48 @@ const FIELDS=[
 let preset='Base';
 let A=load()||fresh('Base');
 function fresh(p){const o=JSON.parse(JSON.stringify(DEFAULTS));Object.assign(o,JSON.parse(JSON.stringify(PRESETS[p])));return o}
-function save(){try{localStorage.setItem('mlf-asm-v3',JSON.stringify({A,preset}))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem('mlf-asm-v3'));if(s&&s.A){preset=s.preset||'Base';return Object.assign(fresh(preset),s.A)}}catch(e){}return null}
+function save(){try{localStorage.setItem('mlf-asm-v4',JSON.stringify({A,preset}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('mlf-asm-v4'));if(s&&s.A){preset=s.preset||'Base';return Object.assign(fresh(preset),s.A)}}catch(e){}return null}
 
 const mr=r=>Math.pow(1+r/2,1/6)-1;
 const pmt=(P,r,y)=>{const i=mr(r),n=y*12;return P*i/(1-Math.pow(1+i,-n))};
-function run(a){
+function run(a,months=60){
   const rate=a.rate/100,tax=a.tax/100,vac=a.vac/100,rg=a.rg/100,over=a.over/100,ci=a.cashInt/100,dp=a.dp/100;
   const varr=(a.mgmt+a.maint+a.capex)/100, i=mr(rate);
   let cash=0,hpi=1,ri=1;const props=[],rows=[],buys=[];
-  for(let m=1;m<=60;m++){
-    const y=Math.floor((m-1)/12);
-    hpi*=Math.pow(1+a.app[y]/100,1/12); ri*=Math.pow(1+rg,1/12);
-    const infl=a.members*a.fund[y], inter=Math.max(cash,0)*ci/12, adm=a.admin/12+(m===1?a.setup:0);
+  for(let m=1;m<=months;m++){
+    const y=Math.floor((m-1)/12), yy=Math.min(y,4);
+    hpi*=Math.pow(1+(y<5?a.app[y]:a.appLong)/100,1/12); ri*=Math.pow(1+(y<5?rg:a.rgLong/100),1/12);
+    const infl=y<5?a.members*a.fund[y]:0, inter=Math.max(cash,0)*ci/12, adm=a.admin/12+(m===1?a.setup:0);
     let pcf=0,noi=0,rentG=0;
     for(const p of props){
-      p.bal-=p.pmt-p.bal*i;
+      let pay=0;
+      if(p.bal>0){p.bal=Math.max(0,p.bal-(p.pmt-p.bal*i));pay=p.bal>0?p.pmt:0}
       let n;
       if(m>p.m+a.rm){const g=a.rent*ri;rentG+=g;n=g*(1-vac)-(p.price*tax/12+a.ins+a.fee+a.util+g*varr)}
       else n=-(p.price*tax/12+a.ins+a.fee+a.util);
-      pcf+=n-p.pmt;noi+=n;
+      pcf+=n-pay;noi+=n;
     }
     cash+=infl+inter-adm+pcf;
-    const price=a.price*hpi, need=price*dp+a.closing+a.reno*(1+over), loan=price*(1-dp), pp=pmt(loan,rate,a.amort);
+    const price=a.price*hpi, need=price*dp+a.closing+a.reno*(1+over), loan=price*(1-dp)*(1+a.prem/100), pp=pmt(loan,rate,a.amort);
     const res1=a.resm*(pp+price*tax/12+a.ins+a.fee);
     const resAll=props.reduce((s,q)=>s+a.resm*(q.pmt+q.price*tax/12+a.ins+a.fee),0)+res1;
     let doBuy;
-    if(a.mode==='manual') doBuy=a.manual.includes(m)&&props.length<5;
+    if(m>60) doBuy=false;
+    else if(a.mode==='manual') doBuy=a.manual.includes(m)&&props.length<5;
     else doBuy=m>=a.minM&&cash-need>=resAll&&(!props.length||m-props[props.length-1].m>=a.gap)&&props.length<a.maxH;
     let out=0;
-    if(doBuy){cash-=need;out=need;props.push({m,price,bal:loan,pmt:pp,need,ok:cash>=resAll});buys.push(m)}
+    if(doBuy){cash-=need;out=need;props.push({m,price,bal:loan,pmt:pp,need,cost:price+a.closing+a.reno*(1+over),ok:cash>=resAll});buys.push(m)}
     const val=props.reduce((s,q)=>s+(m>q.m+a.rm?a.arv*hpi:q.price),0), debt=props.reduce((s,q)=>s+q.bal,0);
     const reqRes=props.reduce((s,q)=>s+a.resm*(q.pmt+q.price*tax/12+a.ins+a.fee),0);
     const contrib=(rows.length?rows[rows.length-1].contrib:0)+infl;
-    const rotPaid=a.members*a.rot[y];
+    const rotPaid=y<5?a.members*a.rot[y]:0;
     rows.push({m,y:y+1,cash,infl,inter,adm,pcf,noi,rentG,out,val,debt,nav:cash+val-debt,contrib,n:props.length,reqRes,rotPaid});
   }
   return {rows,buys,props};
 }
+function irrM(fl){let lo=-0.99,hi=1;const f=r=>fl.reduce((s,c,t)=>s+c/Math.pow(1+r,t),0);for(let k=0;k<200;k++){const mid=(lo+hi)/2;if(f(mid)>0)lo=mid;else hi=mid}return Math.pow(1+(lo+hi)/2,12)-1}
+function exitRes(a){const R=run(a,300),out=[];for(const Y of [5,10,15,20,25]){const r=R.rows[Y*12-1],gross=r.val,net=gross*(1-a.sellCost/100),basis=R.props.reduce((s,q)=>s+q.cost,0),gain=Math.max(0,net-basis),tax=gain*a.cgTax/100,post=r.cash+net-r.debt-tax,per=post/a.members;const fl=new Array(Y*12+1).fill(0);for(let m=1;m<=60&&m<=Y*12;m++){const y=Math.floor((m-1)/12);fl[m]-=a.fund[y]+a.rot[y]}for(let y=0;y<5&&y*12+7<=Y*12;y++)if(a.rot[y])fl[y*12+7]+=a.rot[y]*a.members;fl[Y*12]+=per;const paid=a.fund.reduce((s,v,i)=>s+(v+a.rot[i])*12,0)-a.rot.reduce((s,v)=>s+v*12*a.members/12*1,0)*0;const netp=a.fund.reduce((s,v)=>s+v*12,0);out.push({Y,units:R.props.length,val:gross,debt:r.debt,cash:r.cash,tax,post,per,mult:per/netp,irr:irrM(fl),gm:(per-netp)/(Y*12),cf:R.rows.slice((Y-1)*12,Y*12).reduce((s,x)=>s+x.pcf,0)})}return out}
 const fmt=v=>(v<0?'−':'')+Math.round(Math.abs(v)).toLocaleString('fr-CA')+' $';
 const fmtK=v=>{const a=Math.abs(v);const s=a>=1e6?(a/1e6).toFixed(2).replace('.',',')+' M$':Math.round(a/1000).toLocaleString('fr-CA')+' k$';return (v<0?'−':'')+s};
 const pct=(v,d=1)=>(v*100).toFixed(d).replace('.',',')+' %';
@@ -332,6 +349,10 @@ function render(){
   document.getElementById('tMember').innerHTML='<thead><tr><th>Par membre</th>'+mRows.map(r=>`<th>An ${r.y}</th>`).join('')+'</tr></thead><tbody>'+
    [['Versement mensuel',r=>fmt(r.pay)],['Allocation rotative reçue',r=>r.rot?fmt(r.rot):'—'],['Capital net apporté (cumul)',r=>fmt(r.cumNet)],['Valeur de sa part',r=>fmt(r.part),1],['Gain économique cumulé',r=>fmt(r.gain),0,1],['Gain moyen par mois depuis le début',r=>fmt(r.gm),1,1],['Cash-flow des maisons attribuable / mois',r=>fmt(r.cf),0,1]]
    .map(([l,f,em,sg])=>`<tr class="${em?'em':''}"><td>${l}</td>`+mRows.map(r=>{const v=sg?(l.startsWith('Cash')?r.cf:l.startsWith('Gain moyen')?r.gm:r.gain):0;return `<td class="${sg?(v<0?'neg':'pos'):''}">${f(r)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+  const EX=exitRes(A), netp=A.fund.reduce((s,v)=>s+v*12,0);
+  document.getElementById('tExit').innerHTML='<thead><tr><th>Vente après…</th>'+EX.map(e=>`<th>${e.Y} ans</th>`).join('')+'</tr></thead><tbody>'+
+   [['Biens détenus',e=>e.units],['Valeur des biens',e=>fmtK(e.val)],['Hypothèques restantes',e=>fmtK(e.debt)],['Encaisse accumulée',e=>fmtK(e.cash)],['Impôt estimé sur le gain',e=>fmtK(e.tax)],['Produit net après frais et impôt',e=>fmtK(e.post)],['Part d’un membre',e=>fmt(e.per),1],['Multiple sur son apport net ('+fmtK(netp)+')',e=>e.mult.toFixed(2).replace('.',',')+'x'],['TRI annuel du membre',e=>pct(e.irr),1,1],['Gain moyen par membre et par mois',e=>fmt(e.gm),0,1],['Cash-flow immobilier de l’année',e=>fmtK(e.cf),0,1]]
+   .map(([l,f,em,sg])=>`<tr class="${em?'em':''}"><td>${l}</td>`+EX.map(e=>{const v=l.startsWith('TRI')?e.irr:l.startsWith('Gain')?e.gm:e.cf;return `<td class="${sg?(v<0?'neg':'pos'):''}">${f(e)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
   // charts
   const fg=css('--muted'),grid=css('--line'),forest=css('--forest'),gold=css('--gold'),bad=css('--bad'),fgS=css('--fg');
   Chart.defaults.color=fg;Chart.defaults.font.family=css('--font-body');Chart.defaults.borderColor=grid;
@@ -342,6 +363,7 @@ function render(){
   mk('cNav',{type:'line',data:{labels,datasets:[{label:'Valeur nette du fonds',data:R.rows.map(r=>r.nav),borderColor:forest,backgroundColor:forest+'22',fill:true,pointRadius:0,borderWidth:2.5},{label:'Capital apporté',data:R.rows.map(r=>r.contrib),borderColor:gold,borderDash:[6,4],pointRadius:0,borderWidth:2}]},options:opts()});
   mk('cCash',{type:'line',data:{labels,datasets:[{label:'Encaisse',data:R.rows.map(r=>r.cash),borderColor:forest,pointRadius:R.rows.map(r=>r.out>0?6:0),pointBackgroundColor:gold,pointBorderColor:gold,borderWidth:2.5},{label:'Réserve exigée',data:R.rows.map(r=>r.reqRes),borderColor:bad,borderDash:[5,4],pointRadius:0,borderWidth:1.5,stepped:true}]},options:opts()});
   mk('cBal',{type:'bar',data:{labels:Y.map(v=>'An '+v.y),datasets:[{label:'Valeur des actifs',data:Y.map(v=>v.val),backgroundColor:forest},{label:'Hypothèques',data:Y.map(v=>v.debt),backgroundColor:gold},{label:'Équité',data:Y.map(v=>v.eq),backgroundColor:css('--surface-2'),borderColor:forest,borderWidth:1.5}]},options:opts({interaction:{mode:'index'},scales:{x:{grid:{display:false}},y:money}})});
+  mk('cExit',{type:'bar',data:{labels:EX.map(e=>e.Y+' ans'),datasets:[{label:'Part d’un membre',data:EX.map(e=>e.per),backgroundColor:forest},{label:'Apport net du membre',data:EX.map(()=>netp),backgroundColor:gold}]},options:opts({interaction:{mode:'index'},scales:{x:{grid:{display:false}},y:money}})});
   // house tab
   document.getElementById('hk').innerHTML=[['Capital requis par maison',fmtK(H.capital),'incluant '+fmtK(H.reserve)+' de réserve'],['Cash-flow mensuel',fmt(H.cf),'après hypothèque',H.cf>=0?'good':H.cf>-300?'warn':'bad'],['DSCR',H.dscr.toFixed(2).replace('.',','),'NOI / paiement',H.dscr>=1.2?'good':H.dscr>=1?'warn':'bad'],['Cap rate',pct(H.cap),'NOI / (prix + travaux)'],['Capital remboursé an 1',fmtK(H.prin),'par maison'],['Équité après travaux',fmtK(H.equity),'valeur après travaux − prêt']]
    .map(([l,v,s,c])=>`<div class="kpi"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span>${c?`<span class="pill ${c}">${c==='good'?'solide':c==='warn'?'fragile':'négatif'}</span>`:''}</div>`).join('');
@@ -424,6 +446,6 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 buildForm(); fillForm();
 document.querySelectorAll('.seg.mkt').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.preset===preset))); syncTier();
-const h0=location.hash.slice(1); if(['asm','house','month','method'].includes(h0)) show(h0);
+const h0=location.hash.slice(1); if(['asm','house','exit','month','method'].includes(h0)) show(h0);
 render();
 </script>

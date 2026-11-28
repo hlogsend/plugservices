@@ -30,28 +30,33 @@ def tbl(d,rows,widths,size=8.5,head=True):
             c.paragraphs[0].paragraph_format.space_after=Pt(0)
             if head and i==0: shade(c,'2F4F3E'); r.font.color.rgb=RGBColor(255,255,255); r.bold=True
     return t
+def hh(d,t,size=10): return p(d,t.upper(),size=9,bold=True,color=GO,after=0)
 # ---------- EXEC SUMMARY
-d=Document(); setup(d,1.5)
+d=Document(); setup(d,1.1)
+for _s in d.sections: _s.top_margin=_s.bottom_margin=Cm(0.9)
 p(d,[('MARRAKECH LIVING FUND I',{'size':16,'bold':True,'color':FO,'font':'Georgia'}),('   Mémorandum de synthèse · 28 novembre 2026',{'size':9.5,'color':GR})],after=0)
 p(d,'Document confidentiel de discussion à l’intention des douze membres fondateurs. Il ne constitue ni une offre de valeurs mobilières, ni un prospectus, ni un conseil juridique, fiscal ou financier. Aucun rendement n’est garanti.',size=7.5,italic=True,color=GR,after=3)
-h(d,'Préambule',10)
-p(d,'Attendu que douze personnes établies au Canada souhaitent mettre en commun une épargne disciplinée selon le principe du Ndjangui ; attendu qu’elles visent l’acquisition d’une maison locative par année à Calgary ; et attendu qu’elles ont demandé l’examen de quatre prix cibles, les parties prenantes conviennent de retenir les constats et la recommandation qui suivent.',size=9,after=2)
-h(d,'Article 1 — Du mécanisme',10)
-p(d,'Chaque membre verse 1 500 $ par mois, soit 18 000 $ pour le groupe. Pendant les douze premiers mois, 9 000 $ sont remis chaque mois à un membre désigné par tirage (allocation rotative, qui n’est pas un rendement) et 9 000 $ constituent le capital du fonds. À compter du mois 13, la totalité des 18 000 $ est affectée au fonds (Plan A) ; à défaut, la contribution est portée à 2 250 $ pour maintenir la rotation (Plan B).',size=9,after=2)
-h(d,'Article 2 — Des options examinées (scénario de base, taux de 4,75 %)',10)
+hh(d,'Préambule',10)
+p(d,'Attendu que douze personnes établies au Canada souhaitent mettre en commun une épargne disciplinée selon le principe du Ndjangui ; attendu qu’elles visent l’acquisition d’une maison locative par année à Calgary ; et attendu qu’elles ont demandé l’examen de quatre prix cibles, les parties prenantes conviennent de retenir les constats et la recommandation qui suivent.',size=8.3,after=1)
+hh(d,'Article 1 — Du mécanisme',10)
+p(d,'Chaque membre verse 1 500 $ par mois, soit 18 000 $ pour le groupe. Pendant les douze premiers mois, 9 000 $ sont remis chaque mois à un membre désigné par tirage (allocation rotative, qui n’est pas un rendement) et 9 000 $ constituent le capital du fonds. À compter du mois 13, la totalité des 18 000 $ est affectée au fonds (Plan A) ; à défaut, la contribution est portée à 2 250 $ pour maintenir la rotation (Plan B).',size=8.3,after=1)
+hh(d,'Article 2 — Des options examinées (scénario de base, taux de 4,75 %)',10)
 tbl(d,[['Prix cible','Type de bien','Cash-flow / mois à 20 %','Mise de fonds « positive »','Cash-flow / mois','Maisons en 5 ans','Gain / membre / mois*'],
  ['200 000 $','Condo ancien','−222 $','46 %','+73 $','5','77 $'],['350 000 $','Condo récent / rangée','−488 $','50 %','+108 $','4','116 $'],
  ['450 000 $','Jumelé','−423 $','43 %','+164 $','4','168 $'],['550 000 $','Bungalow avec suite légale','−90 $','30 %','+223 $','4','282 $']],[1.9,3.2,2.6,2.6,2.0,1.9,2.4],size=8)
 p(d,'* Hausse de la valeur nette du fonds au-delà du capital apporté, par membre et par mois sur 60 mois ; valeur non versée en argent, avant impôt et frais de vente. Les montants négatifs sont présentés tels quels, conformément à l’obligation de ne pas induire en erreur.',size=7,italic=True,color=GR,after=2)
-h(d,'Article 3 — De la stratégie retenue',10)
-p(d,'Le fonds acquiert, au prix maximal de 550 000 $, des bungalows de quartiers établis comportant une suite secondaire déjà légale, avec une mise de fonds de 30 %. Chaque maison encaisse deux loyers (≈ 3 900 $/mois) et dégage environ +223 $ par mois après hypothèque (DSCR 1,10). La remise en état est limitée à 5 000 $. Le capital requis par maison est d’environ 192 300 $, réserve de six mois comprise. Les acquisitions ont lieu vers les mois 18, 29, 41 et 52, à Calgary puis à Edmonton (même province, même droit locatif ; bungalow ≈ 450 000 $, loyers ≈ 3 300 $, mise de fonds 34 %, +182 $/mois). Cinq villes ont été comparées (Calgary, Edmonton, Saskatoon, Regina, Winnipeg) : le rendement net est voisin de 5 % partout, les taxes plus lourdes des Prairies compensant leurs prix bas, sous réserve de la condition de réserve, d’une pré-approbation écrite et d’un vote des deux tiers.',size=9,after=2)
-h(d,'Article 4 — Des projections à cinq ans',10)
+hh(d,'Article 3 — De la stratégie retenue',10)
+p(d,'Le fonds acquiert, au prix maximal de 550 000 $, des bungalows de quartiers établis comportant une suite secondaire déjà légale, avec une mise de fonds de 30 %. Chaque maison encaisse deux loyers (≈ 3 900 $/mois) et dégage environ +223 $ par mois après hypothèque (DSCR 1,10). La remise en état est limitée à 5 000 $. Le capital requis par maison est d’environ 192 300 $, réserve de six mois comprise. Les acquisitions ont lieu vers les mois 18, 29, 41 et 52, à Calgary puis à Edmonton (même province, même droit locatif ; bungalow ≈ 450 000 $, loyers ≈ 3 300 $, mise de fonds 34 %, +182 $/mois). Cinq villes ont été comparées (Calgary, Edmonton, Saskatoon, Regina, Winnipeg) : le rendement net est voisin de 5 % partout, les taxes plus lourdes des Prairies compensant leurs prix bas, sous réserve de la condition de réserve, d’une pré-approbation écrite et d’un vote des deux tiers.',size=8.3,after=1)
+hh(d,'Article 4 — Des projections à cinq ans',10)
 tbl(d,[['Fin de l’an 5','Prudent (5,5 %)','Base (4,75 %)','Optimiste (4,25 %)'],['Maisons · logements','4 · 8','4 · 8','4 · 8'],['Valeur nette du fonds','1 067 000 $','1 175 000 $','1 312 000 $'],['Capital apporté','972 000 $','972 000 $','972 000 $'],['Valeur de la part d’un membre','88 900 $','97 900 $','109 300 $'],['Gain économique moyen / membre / mois','132 $','282 $','472 $'],['Cash-flow immobilier, an 5','−4 300 $','+11 900 $','+20 000 $']],[6.2,3.6,3.6,3.6],size=8)
-p(d,'Chaque membre verse 90 000 $ sur cinq ans, reçoit 9 000 $ par la rotation, et détient une part d’environ 97 900 $ dans le scénario de base. Les années 1 et 2 portent les frais de démarrage et d’acquisition ; la valeur de la part y est légèrement inférieure au capital apporté. Aucune distribution n’est prévue avant la sixième année.',size=9,after=2)
-h(d,'Article 5 — Déclarations et réserves',10)
-p(d,'(a) La vente d’actions aux membres constitue un placement de valeurs mobilières en Alberta ; une dispense de prospectus (Règlement 45-106, art. 2.4 ou 2.5) doit être confirmée par un avocat avant tout encaissement. (b) Le financement exigera trois ou quatre garants personnels ; la dette atteint environ 1,5 M$ à l’an 5. (c) À un taux de 5,5 %, chaque maison revient à l’équilibre. (d) Les prix, loyers et taux sont des estimations de novembre 2026 (CREB, SCHL, Ville de Calgary, Banque du Canada) et non des engagements.',size=9,after=2)
-h(d,'Article 6 — Des prochaines étapes',10)
-p(d,'Dans les 30 jours : ratifier les réponses aux 41 questions (Plan A, Calgary puis Edmonton, 30 % de mise de fonds) et confirmer les douze engagements sur 60 mois. Dans les 60 jours : mandater l’avocat et le fiscaliste, constituer la société, signer la convention Ndjangui et la convention unanime des actionnaires. Dans les 90 jours : premier prélèvement, premier rapport mensuel, pré-qualification des garants.',size=9,after=0)
+p(d,'Chaque membre verse 90 000 $ sur cinq ans, reçoit 9 000 $ par la rotation, et détient une part d’environ 97 900 $ dans le scénario de base. Les années 1 et 2 portent les frais de démarrage et d’acquisition. Aucune distribution n’est prévue avant la sixième année.',size=8.5,after=2)
+hh(d,'Article 4 bis — De la vente du portefeuille et de l’option SCHL',10)
+tbl(d,[['Vente de tout le portefeuille après','5 ans','10 ans','15 ans','20 ans','25 ans'],['4 maisons Calgary — part d’un membre (base)','88 100 $','134 600 $','196 800 $','278 400 $','383 400 $'],['TRI annuel du membre (base)','3,8 %','7,2 %','7,5 %','7,4 %','7,2 %'],['8 immeubles MLI Select (48 logements) — TRI (base)','−5,9 %','12,9 %','12,8 %','11,9 %','11,0 %']],[6.4,2.0,2.0,2.0,2.0,2.0],size=7.5)
+p(d,'Après frais de vente de 4,5 % et impôt de la société sur le gain, avant impôt personnel. Le programme MLI Select (immeubles de 5 logements et plus, 5 % de mise de fonds, amortissement de 50 ans) rapporte davantage à long terme mais fait perdre de l’argent en cas de vente avant 10 ans et porte la dette à ≈ 4,6 M$ ; il est retenu comme phase 2.',size=7.5,italic=True,color=GR,after=2)
+hh(d,'Article 5 — Déclarations et réserves',10)
+p(d,'(a) La vente d’actions aux membres constitue un placement de valeurs mobilières en Alberta ; une dispense de prospectus (Règlement 45-106, art. 2.4 ou 2.5) doit être confirmée par un avocat avant tout encaissement. (b) Le financement exigera trois ou quatre garants personnels ; la dette atteint environ 1,5 M$ à l’an 5. (c) À un taux de 5,5 %, chaque maison revient à l’équilibre. (d) Les prix, loyers et taux sont des estimations de novembre 2026 (CREB, SCHL, Ville de Calgary, Banque du Canada) et non des engagements.',size=8.3,after=1)
+hh(d,'Article 6 — Des prochaines étapes',10)
+p(d,'Dans les 30 jours : ratifier les réponses aux 42 questions (Plan A, Calgary puis Edmonton, 30 % de mise de fonds) et confirmer les douze engagements sur 60 mois. Dans les 60 jours : mandater l’avocat et le fiscaliste, constituer la société, signer la convention Ndjangui et la convention unanime des actionnaires. Dans les 90 jours : premier prélèvement, premier rapport mensuel, pré-qualification des garants.',size=8.3,after=0)
 d.save('Marrakech_Living_Fund_I_Resume_executif.docx')
 
 # ---------- QUESTIONS
@@ -89,6 +94,7 @@ Q=[('A. Engagement et contributions',[
  ('','Quels quartiers cibles et quels quartiers exclus ?','Calgary et Edmonton : quartiers établis avec bungalows à suite légale, près des transports et des services ; exclus : secteurs à risque d’inondation et immeubles en copropriété.'),
  ('★','Quels critères minimaux d’achat (prix, suite, DSCR, état) ?','Prix ≤ 550 000 $ (≤ 450 000 $ à Edmonton), suite déjà inscrite au registre de la ville, DSCR ≥ 1,10, inspection sans défaut majeur, remise en état ≤ 5 000 $.'),
  ('★','Dans quelles villes le fonds achète-t-il ?','Calgary pour les maisons 1 et 3, Edmonton pour les maisons 2 et 4 ; Regina en réserve si les prix albertains dépassent les critères.'),
+ ('★','Recourt-on au programme MLI Select de la SCHL (5 % de mise de fonds) ?','Oui, en phase 2 : immeubles de 6 logements à Edmonton, après deux maisons et 24 mois d’historique, si la valeur nette des garants atteint 25 % du prêt. Pour 1 à 4 logements, la mise de fonds reste d’au moins 20 % (30 % retenu).'),
  ('','Interdit-on l’achat de condos ?','Oui, pendant toute la phase pilote : les frais de condo rendent ces biens déficitaires.'),
  ('','Quand déclenche-t-on chaque nouvel achat ?','Une fois par an au plus : réserve de 6 mois par maison, pré-approbation, vote des 2/3 ; sinon on saute l’année.')]),
  ('F. Gouvernance',[
@@ -102,7 +108,7 @@ Q=[('A. Engagement et contributions',[
  ('★','Quelle formule de rachat en cas de retrait ou de défaut ?','Valeur comptable des actions et prêts, moins 10 % (retrait) ou 20 % (défaut) et moins toute somme due à la caisse, payable sur 12 à 24 mois.'),
  ('★','Que se passe-t-il au décès ou en cas d’incapacité d’un membre ?','Chaque membre souscrit une assurance vie d’au moins 50 000 $ ; la succession choisit de continuer ou d’être rachetée sans décote.'),
  ('','Peut-on céder ses actions à un tiers ?','Non, sauf accord du conseil, après un droit de premier refus de 30 jours offert aux autres membres.'),
- ('','Quel horizon de détention et quand vote-t-on sur une sortie ?','Horizon de 10 ans ; à l’an 10, les membres votent sur la vente, le refinancement ou la poursuite.')]),
+ ('','Quel horizon de détention et quand vote-t-on sur une sortie ?','Horizon de 10 ans au minimum : une vente après 5 ans ne rend que le capital (TRI ≈ 3,8 %), contre ≈ 7,2 % après 10 ans. À l’an 10, les membres votent sur la vente, le refinancement ou la poursuite.')]),
  ('H. Gestion, distributions et transparence',[
  ('','Gestion interne ou externe ?','Externe : une firme de gestion par ville (8 % des loyers), choisie sur 3 soumissions.'),
  ('','Quand les premières distributions aux membres sont-elles possibles ?','À partir de l’an 6 au plus tôt, et au plus 50 % du cash-flow libre, une fois la réserve cible atteinte.'),
