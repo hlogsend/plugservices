@@ -3,10 +3,10 @@ TAX=0.0066499
 def mr(r): return (1+r/2)**(1/6)-1
 def pmt(P,r,y=25): i=mr(r); n=y*12; return P*i/(1-(1+i)**-n)
 T={ # price, label, rent, other, fee, ins, util, reno, mgmt, maint, capex
- 200000:dict(lab='Condo 1–2 ch. (immeuble plus ancien)',rent=1600,fee=480,ins=35,util=0,reno=4000,maint=.03,capex=.02,arv=205000),
- 350000:dict(lab='Condo 2 ch. récent ou maison en rangée',rent=2150,fee=380,ins=45,util=0,reno=6000,maint=.04,capex=.03,arv=360000),
- 450000:dict(lab='Jumelé (demi-duplex) 3 ch.',rent=2550,fee=0,ins=120,util=0,reno=8000,maint=.05,capex=.04,arv=465000),
- 550000:dict(lab='Bungalow avec suite légale existante',rent=3900,fee=0,ins=180,util=150,reno=10000,maint=.05,capex=.04,arv=570000)}
+ 200000:dict(lab='Condo 1–2 ch. (immeuble plus ancien)',rent=1600,fee=480,ins=35,util=0,reno=2000,maint=.03,capex=.02,arv=205000),
+ 350000:dict(lab='Condo 2 ch. récent ou maison en rangée',rent=2150,fee=380,ins=45,util=0,reno=3000,maint=.04,capex=.03,arv=360000),
+ 450000:dict(lab='Jumelé (demi-duplex) 3 ch.',rent=2550,fee=0,ins=120,util=0,reno=4000,maint=.05,capex=.04,arv=465000),
+ 550000:dict(lab='Bungalow avec suite légale existante',rent=3900,fee=0,ins=180,util=150,reno=5000,maint=.05,capex=.04,arv=570000)}
 def econ(price,t,rate=0.0475,dp=0.20,mgmt=0.08,vac=0.05):
     g=t['rent']; opex=g*vac+price*TAX/12+t['ins']+t['fee']+t['util']+g*(mgmt+t['maint']+t['capex'])
     noi=g-opex; loan=price*(1-dp); p=pmt(loan,rate); cf=noi-p

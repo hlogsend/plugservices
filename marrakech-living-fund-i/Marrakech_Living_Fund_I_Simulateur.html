@@ -26,7 +26,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .brand{display:flex;flex-direction:column;gap:2px;min-width:0}
 .brand h1{font-family:var(--font-display);font-weight:600;font-size:22px;margin:0;letter-spacing:.01em}
 .brand span{color:var(--muted);font-size:12px}
-.preset{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.preset{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .preset label{font-size:12px;color:var(--muted);margin-right:4px}
 button{font:inherit;cursor:pointer}
 .seg{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:6px 12px;border-radius:999px;font-size:13px}
@@ -94,6 +94,14 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
   <div class="wrap">
     <div class="hrow">
       <div class="brand"><h1>Marrakech Living Fund I</h1><span>Simulateur à 60 mois · 12 membres fondateurs · Calgary · hypothèses de novembre 2026</span></div>
+      <div class="preset" role="group" aria-label="Ville">
+        <label>Ville</label>
+        <button class="seg city" data-city="cal" aria-pressed="true">Calgary</button>
+        <button class="seg city" data-city="edm" aria-pressed="false">Edmonton</button>
+        <button class="seg city" data-city="sas" aria-pressed="false">Saskatoon</button>
+        <button class="seg city" data-city="reg" aria-pressed="false">Regina</button>
+        <button class="seg city" data-city="wpg" aria-pressed="false">Winnipeg</button>
+      </div>
       <div class="preset" role="group" aria-label="Prix cible">
         <label>Prix cible</label>
         <button class="seg tier" data-tier="200000" aria-pressed="false">200 k$</button>
@@ -177,7 +185,7 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
       <p><strong>Hypothèque.</strong> Taux nominal composé semestriellement (convention canadienne), paiements mensuels. Les prix et la valeur après travaux suivent l’indice d’appréciation ; les loyers suivent l’indice de croissance des loyers. Les taxes foncières sont calculées sur le prix d’achat.</p>
       <p><strong>Pendant les travaux.</strong> Aucun loyer ; le fonds paie hypothèque, taxes, assurance et services publics.</p>
       <p><strong>Non modélisé.</strong> Impôt de la société, frais de vente, refinancement, inflation des frais d’administration, vacance prolongée au-delà du taux saisi.</p>
-      <p><strong>Contrôle.</strong> Avec le scénario de base et l’option à 550 000 $ (hypothèses par défaut), le simulateur donne les mêmes résultats que le modèle Excel (Marrakech_Living_Fund_I_Modele_financier.xlsx) : achats aux mois 18, 30, 41 et 53, valeur nette de 1 150 239 $ à la fin de l’an 5.</p><p><strong>Prix cibles.</strong> Les boutons 200 k$, 350 k$, 450 k$ et 550 k$ chargent un type de bien, ses loyers et frais estimatifs, et la mise de fonds qui le rend positif (DSCR ≥ 1,10). Les montants négatifs sont affichés tels quels : ils montrent ce qu’il faut corriger.</p>
+      <p><strong>Contrôle.</strong> Avec le scénario de base et l’option à 550 000 $ (hypothèses par défaut), le simulateur donne les mêmes résultats que le modèle Excel (Marrakech_Living_Fund_I_Modele_financier.xlsx) : achats aux mois 18, 29, 41 et 52, valeur nette de 1 174 717 $ à la fin de l’an 5.</p><p><strong>Villes.</strong> Les boutons Calgary, Edmonton, Saskatoon, Regina et Winnipeg chargent une maison type à deux logements, ses loyers, son taux de taxe foncière, ses frais de clôture (taxe de mutation du Manitoba comprise) et la mise de fonds qui la rend positive. Hors Alberta, la société doit s’enregistrer comme société extraprovinciale ; à Winnipeg, les hausses de loyer sont encadrées (1,8 % en 2026).</p><p><strong>Prix cibles.</strong> Les boutons 200 k$, 350 k$, 450 k$ et 550 k$ chargent un type de bien, ses loyers et frais estimatifs, et la mise de fonds qui le rend positif (DSCR ≥ 1,10). Les montants négatifs sont affichés tels quels : ils montrent ce qu’il faut corriger.</p>
       <p><strong>Sources des hypothèses par défaut.</strong> CREB (références d’octobre 2026) ; SCHL (vacance et loyers 2025 à Calgary) ; Ville de Calgary (taux de taxe 2026 : 0,66499 %) ; Banque du Canada (taux directeur, 28 oct. 2026) ; Ratehub et nesto (taux 5 ans fixes, sept. 2026). Ce sont des estimations, pas des offres ni des garanties.</p>
     </div>
   </div>
@@ -191,13 +199,19 @@ const PRESETS={
   Optimiste:{rate:4.25,vac:3,rg:3,app:[2,4,4,4,4],over:0,cashInt:3}
 };
 const DEFAULTS={members:12,fund:[750,1500,1500,1500,1500],rot:[750,0,0,0,0],setup:9500,admin:5200,
-  amort:25,tax:0.66499,price:550000,reno:10000,arv:570000,rent:3900,fee:0,ins:180,util:150,mgmt:8,maint:5,capex:4,
-  closing:6300,dp:30,rm:2,resm:6,maxH:5,gap:10,minM:12,mode:'auto',manual:[18,30,41,53,0]};
+  amort:25,tax:0.66499,price:550000,reno:5000,arv:570000,rent:3900,fee:0,ins:180,util:150,mgmt:8,maint:5,capex:4,
+  closing:6300,dp:30,rm:2,resm:6,maxH:5,gap:10,minM:12,mode:'auto',manual:[18,29,41,52,0]};
+const CITIES={
+  cal:{price:550000,rent:3900,fee:0,ins:180,util:150,reno:5000,arv:570000,maint:5,capex:4,dp:30,rm:2,tax:0.66499,closing:6300},
+  edm:{price:450000,rent:3300,fee:0,ins:170,util:150,reno:5000,arv:465000,maint:5,capex:4,dp:34,rm:2,tax:1.03,closing:6000},
+  sas:{price:420000,rent:3150,fee:0,ins:170,util:150,reno:5000,arv:435000,maint:5,capex:4,dp:35,rm:2,tax:1.2,closing:7500},
+  reg:{price:350000,rent:2850,fee:0,ins:160,util:150,reno:5000,arv:360000,maint:5,capex:4,dp:30,rm:2,tax:1.3,closing:7200},
+  wpg:{price:400000,rent:3100,fee:0,ins:170,util:150,reno:5000,arv:415000,maint:5,capex:4,dp:32,rm:2,tax:1.2,closing:12000}};
 const TIERS={
-  200000:{price:200000,rent:1600,fee:480,ins:35,util:0,reno:4000,arv:205000,maint:3,capex:2,dp:46,rm:2,lab:'Condo 1–2 ch.'},
-  350000:{price:350000,rent:2150,fee:380,ins:45,util:0,reno:6000,arv:360000,maint:4,capex:3,dp:50,rm:2,lab:'Condo récent / rangée'},
-  450000:{price:450000,rent:2550,fee:0,ins:120,util:0,reno:8000,arv:465000,maint:5,capex:4,dp:43,rm:2,lab:'Jumelé'},
-  550000:{price:550000,rent:3900,fee:0,ins:180,util:150,reno:10000,arv:570000,maint:5,capex:4,dp:30,rm:2,lab:'Bungalow + suite légale'}};
+  200000:{price:200000,rent:1600,fee:480,ins:35,util:0,reno:2000,arv:205000,maint:3,capex:2,dp:46,rm:2,lab:'Condo 1–2 ch.'},
+  350000:{price:350000,rent:2150,fee:380,ins:45,util:0,reno:3000,arv:360000,maint:4,capex:3,dp:50,rm:2,lab:'Condo récent / rangée'},
+  450000:{price:450000,rent:2550,fee:0,ins:120,util:0,reno:4000,arv:465000,maint:5,capex:4,dp:43,rm:2,lab:'Jumelé'},
+  550000:{price:550000,rent:3900,fee:0,ins:180,util:150,reno:5000,arv:570000,maint:5,capex:4,dp:30,rm:2,lab:'Bungalow + suite légale'}};
 const FIELDS=[
  {g:'Plan des membres',items:[
    {k:'members',l:'Nombre de membres',u:'membres',step:1},
@@ -233,8 +247,8 @@ const FIELDS=[
 let preset='Base';
 let A=load()||fresh('Base');
 function fresh(p){const o=JSON.parse(JSON.stringify(DEFAULTS));Object.assign(o,JSON.parse(JSON.stringify(PRESETS[p])));return o}
-function save(){try{localStorage.setItem('mlf-asm-v2',JSON.stringify({A,preset}))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem('mlf-asm-v2'));if(s&&s.A){preset=s.preset||'Base';return Object.assign(fresh(preset),s.A)}}catch(e){}return null}
+function save(){try{localStorage.setItem('mlf-asm-v3',JSON.stringify({A,preset}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('mlf-asm-v3'));if(s&&s.A){preset=s.preset||'Base';return Object.assign(fresh(preset),s.A)}}catch(e){}return null}
 
 const mr=r=>Math.pow(1+r/2,1/6)-1;
 const pmt=(P,r,y)=>{const i=mr(r),n=y*12;return P*i/(1-Math.pow(1+i,-n))};
@@ -390,7 +404,12 @@ document.querySelectorAll('.seg.tier').forEach(b=>b.addEventListener('click',()=
   const t=TIERS[b.dataset.tier]; for(const k in t) if(k!=='lab') A[k]=t[k];
   document.querySelectorAll('.seg.tier').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fillForm(); render();
 }));
-function syncTier(){document.querySelectorAll('.seg.tier').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.tier===A.price)))}
+document.querySelectorAll('.seg.city').forEach(b=>b.addEventListener('click',()=>{
+  const t=CITIES[b.dataset.city]; for(const k in t) A[k]=t[k];
+  syncTier(); fillForm(); render();
+}));
+function syncCity(){document.querySelectorAll('.seg.city').forEach(x=>{const c=CITIES[x.dataset.city];x.setAttribute('aria-pressed',String(c.price===A.price&&c.tax===A.tax&&c.rent===A.rent))})}
+function syncTier(){syncCity();document.querySelectorAll('.seg.tier').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.tier===A.price)))}
 document.getElementById('bReset').addEventListener('click',()=>{A=fresh(preset);fillForm();render()});
 document.getElementById('bCopy').addEventListener('click',()=>{
   const txt=JSON.stringify(A,null,1), msg=document.getElementById('copyMsg');
