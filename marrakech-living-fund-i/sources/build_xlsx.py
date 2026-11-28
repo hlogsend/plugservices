@@ -661,4 +661,19 @@ ws['A10']="Conclusion : sans contributions continues, un condo acheté au mois 1
 for a in ('B3','B4','B5','B6','B7'): ws[a].number_format=CUR
 ws['B8'].number_format='0.0'
 widths(ws,{'A':60,'B':18})
+# ---------------- Plan 500
+import json as _j9
+ws=wb.create_sheet('Plan_500_par_mois',2)
+ws['A1']='VARIANTE — 500 $ par membre et par mois pendant 5 ans, sans tontine'; ws['A1'].font=T
+ws['A2']='Grande Prairie, 6 logements, 15 % de mise de fonds (SCHL MLI Select), distribution trimestrielle dès l’an 6. Résultats du moteur mensuel (sources/m500.py), avant impôt personnel. Une vente à l’an 5 n’est pas prévue.'
+R=_j9.load(open('rows500.json'))
+hdr(ws,4,R[0])
+for i,r in enumerate(R[1:]):
+    for j,v in enumerate(r): c=ws.cell(5+i,1+j,v); c.alignment=Alignment(horizontal='left' if j==0 else 'center')
+    if i==5:
+        for j in range(5): ws.cell(5+i,1+j).font=B
+ws.cell(17,1,'Frais de la société par an / au départ : 12 membres 5 200 / 9 500 $ ; 25 : 8 000 / 15 000 $ ; 50 : 12 000 / 20 000 $ ; 100 : 45 000 / 90 000 $.')
+ws.cell(18,1,'Au-delà de 50 porteurs, l’exemption de l’émetteur fermé (NI 45-106, art. 2.4) ne s’applique plus : notice d’offre (art. 2.9) et états financiers audités. À confirmer par un avocat.')
+widths(ws,{'A':46,'B':20,'C':20,'D':20,'E':20})
+
 wb.save('Marrakech_Living_Fund_I_Modele_financier.xlsx'); print('saved')

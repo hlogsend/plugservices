@@ -1,3 +1,4 @@
+import json
 import os, json, math
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
@@ -185,11 +186,25 @@ rect(s,Inches(.7),Inches(5.4),Inches(11.93),Inches(1.4),PANEL,line=GOLD)
 txt(s,Inches(1.0),Inches(5.52),Inches(11.4),Inches(1.2),[('Pourquoi 15 % plutôt que 5 %',{'bold':True,'color':GOLD,'size':13}),('À 5 %, on achèterait 8 immeubles, mais la dette dépasserait 5 M$. À 15 %, la dette reste sous 4 M$, chaque immeuble rapporte plus et la valeur nette demandée aux membres est plus faible.',{'size':13})],spacing=4)
 notes(s,"Pour 1 à 4 logements, un investisseur doit mettre au moins 20 %. MLI Select est réservé aux immeubles de 5 logements et plus. La valeur nette exigée se calcule sur l'ensemble des emprunteurs et garants (≈ 955 000 $ pour 6 immeubles). Les prêteurs demandent aussi de l'expérience : le fonds signe avec une firme de gestion locale reconnue.")
 
+# STRUCTURE
+s=base('La structure : où va votre argent chaque mois','La structure',src='Structure proposée, à valider par un avocat et un fiscaliste albertains')
+tiers=[('1','Caisse de la tontine','Convention entre les 12 membres. Compte séparé, deux signatures.','Année 1 : 750 $ par membre et par mois. Chaque mois, 9 000 $ à un membre.'),
+ ('2','Marrakech Living Holdings Ltd.','Société par actions de l’Alberta, convention unanime des actionnaires.','750 $ en année 1, puis 1 500 $ par membre et par mois (années 2 à 5). Une action votante par membre ; apports inscrits en prêt d’actionnaire.'),
+ ('3','Une société par immeuble','Six filiales à 100 %. Chacune détient le titre et porte son prêt SCHL.','Reçoit les loyers ; le surplus remonte à la société principale. Un problème reste dans son immeuble.')]
+for i,(n,t,a,b) in enumerate(tiers):
+    x=Inches(.7)+i*Inches(4.03)
+    rect(s,x,Inches(1.85),Inches(3.83),Inches(3.0),PANEL,line=LINE); rect(s,x,Inches(1.85),Inches(3.83),Inches(.05),GOLD)
+    txt(s,x+Inches(.25),Inches(2.0),Inches(3.4),Inches(2.8),[('NIVEAU '+n,{'size':10.5,'bold':True,'color':GOLD}),(t,{'size':17,'font':SERIF,'color':GOLD2}),(a,{'size':11.5,'color':TXT}),(b,{'size':11.5,'color':MUTED})],spacing=5)
+    if i<2: txt(s,x+Inches(3.83),Inches(3.05),Inches(.2),Inches(.4),'›',size=22,color=GOLD,align=PP_ALIGN.CENTER)
+rect(s,Inches(.7),Inches(5.05),Inches(11.93),Inches(1.75),HL,line=GOLD)
+txt(s,Inches(.95),Inches(5.17),Inches(11.5),Inches(1.6),[('L’argent en attente est-il rémunéré ? Oui.',{'size':15,'font':SERIF,'color':GOLD2}),('Entre deux achats, l’encaisse est placée dans un compte à intérêt élevé ou un CPG encaissable de la société : 2,5 % par an dans le modèle (2 % prudent, 3 % optimiste). Cela donne environ 15 700 $ sur 5 ans, soit ≈ 1 300 $ par membre, imposés dans la société (≈ 46,7 %, en partie remboursable). C’est un petit plus : l’argent ne reste que 4 à 10 mois en banque avant chaque achat. Le vrai rendement vient des immeubles.',{'size':12,'color':TXT})],spacing=4)
+notes(s,"Pourquoi une société et pas une fiducie ou un « fonds » au sens légal : plus simple à créer, plus facile à financer par la SCHL et les banques, moins coûteuse. Le mot « Fund » reste le nom du projet, pas le nom légal. Le traitement des apports (actions ou prêt d'actionnaire) doit être confirmé par le fiscaliste avant la constitution.")
+
 # 8 MEMBER (recommended: quarterly)
 s=base('Ce que chaque membre reçoit et possède','Votre argent',src='Modèle MLF I ; distribution trimestrielle dès l’an 6 ; avant impôt personnel')
-rows=[['Après…','5 ans','10 ans','15 ans','20 ans','25 ans'],['Votre apport net','81 000 $','81 000 $','81 000 $','81 000 $','81 000 $'],['Revenus déjà reçus (cumul)','—','77 200 $','160 600 $','261 100 $','380 300 $'],['Valeur de votre part si tout est vendu','71 200 $','103 200 $','145 500 $','193 900 $','249 400 $'],['Total pour vous — base','71 200 $','180 400 $','306 200 $','455 000 $','629 700 $'],['Total pour vous — prudent','53 500 $','117 800 $','194 000 $','284 600 $','390 100 $'],['Rendement annuel — base · prudent','−5,7 % · −18,3 %','14,1 % · 6,1 %','16,0 % · 9,7 %','16,4 % · 10,8 %','16,4 % · 11,3 %']]
-table(s,Inches(.7),Inches(1.85),Inches(11.93),rows,[3.73,1.64,1.64,1.64,1.64,1.64],rowh=.5,size=12.5,hl=(4,))
-txt(s,Inches(.7),Inches(5.6),Inches(11.9),Inches(1.2),[('En clair',{'bold':True,'color':GOLD,'size':13}),('Vous versez 1 500 $ par mois pendant 5 ans et recevez une fois 9 000 $ la première année. Dès l’an 6, vous recevez environ 3 700 à 6 400 $ par trimestre. Après 10 ans, vous avez reçu environ 77 000 $ et vous possédez encore votre part. Une vente avant 5 ans ferait perdre de l’argent.',{'size':13})],spacing=4)
+rows=[['Après…','5 ans (si vente*)','10 ans','15 ans','20 ans','25 ans'],['Votre apport net','81 000 $','81 000 $','81 000 $','81 000 $','81 000 $'],['Votre part à l’an 5, sans vente — base · prudent','88 700 $ · 69 500 $','—','—','—','—'],['Revenus déjà reçus (cumul)','—','77 200 $','160 600 $','261 100 $','380 300 $'],['Valeur de votre part si tout est vendu','71 200 $','103 200 $','145 500 $','193 900 $','249 400 $'],['Total pour vous — base','71 200 $','180 400 $','306 200 $','455 000 $','629 700 $'],['Total pour vous — prudent','53 500 $','117 800 $','194 000 $','284 600 $','390 100 $'],['Rendement annuel — base · prudent','−5,7 % · −18,3 %','14,1 % · 6,1 %','16,0 % · 9,7 %','16,4 % · 10,8 %','16,4 % · 11,3 %']]
+table(s,Inches(.7),Inches(1.85),Inches(11.93),rows,[3.73,1.64,1.64,1.64,1.64,1.64],rowh=.43,size=11.5,hl=(5,))
+txt(s,Inches(.7),Inches(5.6),Inches(11.9),Inches(1.2),[('En clair',{'bold':True,'color':GOLD,'size':13}),('Vous versez 1 500 $ par mois pendant 5 ans et recevez une fois 9 000 $ la première année. Dès l’an 6, vous recevez environ 3 700 à 6 400 $ par trimestre. Après 10 ans, vous avez reçu environ 77 000 $ et vous possédez encore votre part. * Une vente à l’an 5 n’est pas prévue : les frais d’achat et de vente n’auraient pas encore été couverts. Sans vente, votre part vaut déjà plus que votre apport net.',{'size':12.5})],spacing=4)
 notes(s,"TRI calculé sur les vrais flux d'un membre : −1 500 $ par mois pendant 60 mois, +9 000 $ au mois 7, les distributions trimestrielles reçues, puis sa part de la vente (après frais de vente de 4,5 % et impôt de la société sur le gain). Les distributions sont des dividendes de la société : elles seront imposées au nom de chaque membre ; l'impôt personnel n'est pas compté ici.")
 
 # 9 GROWTH CHART
@@ -210,6 +225,13 @@ table(s,Inches(.7),Inches(1.85),Inches(11.93),rows,[4.33,2.53,2.53,2.54],rowh=.5
 rect(s,Inches(.7),Inches(5.65),Inches(11.93),Inches(1.2),PANEL,line=GOLD)
 txt(s,Inches(1.0),Inches(5.75),Inches(11.4),Inches(1.05),[('Notre recommandation : A, avec une règle de sécurité',{'bold':True,'color':GOLD,'size':13}),('Verser les loyers chaque trimestre donne le meilleur rendement et un vrai revenu. Si la couverture d’un immeuble passe sous 1,30 au renouvellement du prêt, le fonds passe automatiquement au remboursement (B ou C).',{'size':12.5})],spacing=3)
 notes(s,"Pourquoi A rapporte plus en rendement annuel : l'argent revient aux membres plus tôt, et chaque dollar versé vaut plus qu'un dollar qui ne fait qu'économiser 4,1 % d'intérêt. Pourquoi C laisse plus d'argent au total : il n'y a plus de dette ni d'intérêts à payer. Le choix appartient aux membres ; il peut être revu chaque année par vote.")
+
+# PLAN 500
+s=base('Et si chacun versait 500 $ par mois, sans tontine ?','Une variante',src='Modèle MLF I, Grande Prairie, 15 % de mise de fonds, distribution trimestrielle dès l’an 6 ; avant impôt personnel')
+R500=json.load(open('rows500.json'))
+table(s,Inches(.7),Inches(1.75),Inches(11.93),R500,[4.13,1.95,1.95,1.95,1.95],rowh=.4,size=11,hl=(6,))
+txt(s,Inches(.7),Inches(6.25),Inches(11.93),Inches(.7),[('Au moins 25 membres. À 12, on n’achète que 2 immeubles, tard. Au-delà de 50, il faut une notice d’offre, des états financiers audités et ≈ 90 000 $ de frais de départ ; 20 immeubles à Grande Prairie, c’est trop pour une seule ville : on ajoute Red Deer ou Lethbridge.',{'size':11.5,'color':TXT})])
+notes(s,"Hypothèses : 500 $ par membre et par mois pendant 60 mois, pas de tontine. Premier achat dès que l'encaisse couvre la mise de fonds, les frais et 6 mois de réserve par immeuble (au plus tôt au mois 4, au moins 2 mois entre deux achats). Frais de la société par an / au départ : 12 membres 5 200 / 9 500 $ ; 25 : 8 000 / 15 000 $ ; 50 : 12 000 / 20 000 $ ; 100 : 45 000 / 90 000 $ (notice d'offre, audit). Règle de placement : l'exemption de l'émetteur fermé (NI 45-106, art. 2.4) vaut jusqu'à 50 porteurs ; au-delà, l'exemption de la notice d'offre (art. 2.9) limite en Alberta un investisseur non admissible à 10 000 $ par 12 mois : 6 000 $ par an passe, mais un avocat doit le confirmer. Une vente à l'an 5 reste perdante dans tous les cas.")
 
 # 11 ENHANCE
 s=base('Cinq façons de rendre l’occasion encore meilleure','Créer de la valeur',src='Modèle MLF I, scénario de base, distribution trimestrielle')
