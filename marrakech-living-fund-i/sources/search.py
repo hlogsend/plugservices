@@ -23,7 +23,7 @@ def run(P,dp,sc,prepay,months=300,cap=0.15):
             pay=0
             if p['bal']>0:
                 p['bal']=max(0,p['bal']-(p['pmt']-p['bal']*i)); pay=p['pmt'] if p['bal']>0 else 0
-            fixed=p['price']*P['tax']/12+P['ins']+P['util']
+            fixed=(p['price']*P['tax']/12+P['ins']+P['util'])*ri/p['ri0']
             if m>p['m']+2: g=P['rent']*ri; n=g*(1-s['vac'])-fixed-g*VAR
             else: n=-fixed
             pcf+=n-pay
@@ -31,7 +31,7 @@ def run(P,dp,sc,prepay,months=300,cap=0.15):
         res=lambda q: 6*(q['pmt']+q['price']*P['tax']/12+P['ins'])
         if m<=60 and len(props)<P['maxh']:
             pr=P['price']*hpi; need=pr*dp+P['closing']+P['reno']*(1+s['over']); loan=pr*(1-dp)*(1+prem); pp=pmt(loan,rate,amort)
-            newp=dict(m=m,price=pr,bal=loan,orig=loan,pmt=pp,cost=pr+P['closing']+P['reno']*(1+s['over']),pre_y={})
+            newp=dict(m=m,ri0=ri,price=pr,bal=loan,orig=loan,pmt=pp,cost=pr+P['closing']+P['reno']*(1+s['over']),pre_y={})
             if m>=12 and (not props or m-props[-1]['m']>=P['gap']) and cash-need>=sum(res(q) for q in props)+res(newp):
                 cash-=need; props.append(newp)
         if prepay and m>60:
