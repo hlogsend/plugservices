@@ -193,7 +193,7 @@ legend{font-family:var(--font-display);font-weight:600;font-size:15px;padding:0 
       <p><strong>Hypothèque.</strong> Taux nominal composé semestriellement (convention canadienne), paiements mensuels. Les prix et la valeur après travaux suivent l’indice d’appréciation ; les loyers suivent l’indice de croissance des loyers. Les taxes foncières sont calculées sur le prix d’achat.</p>
       <p><strong>Pendant les travaux.</strong> Aucun loyer ; le fonds paie hypothèque, taxes, assurance et services publics.</p>
       <p><strong>Non modélisé.</strong> Impôt de la société, frais de vente, refinancement, inflation des frais d’administration, vacance prolongée au-delà du taux saisi.</p>
-      <p><strong>Contrôle.</strong> Avec le scénario de base et l’option à 550 000 $ (hypothèses par défaut), le simulateur donne les mêmes résultats que le modèle Excel (Marrakech_Living_Fund_I_Modele_financier.xlsx) : achats aux mois 18, 29, 41 et 52, valeur nette de 1 174 717 $ à la fin de l’an 5.</p><p><strong>Revente.</strong> L’onglet Revente prolonge la projection jusqu’à 25 ans : contributions pendant 60 mois, aucun achat après l’an 5, appréciation et croissance des loyers « après l’an 5 » saisies dans les hypothèses, frais de vente et impôt de la société sur le gain (≈ 23,3 % du gain, avant remboursement au titre de dividendes), avant impôt personnel.</p><p><strong>6 logements MLI.</strong> Ce bouton charge un immeuble existant de 6 logements à Edmonton financé par le programme MLI Select de la SCHL : 5 % de mise de fonds, prime de 4 % ajoutée au prêt, amortissement de 50 ans, taux de 4,10 %, un achat tous les 6 mois, 8 immeubles au maximum. Ce programme exige au moins 5 logements, un engagement de loyers abordables et une valeur nette des emprunteurs d’au moins 25 % du prêt.</p><p><strong>Villes.</strong> Les boutons Calgary, Edmonton, Saskatoon, Regina et Winnipeg chargent une maison type à deux logements, ses loyers, son taux de taxe foncière, ses frais de clôture (taxe de mutation du Manitoba comprise) et la mise de fonds qui la rend positive. Hors Alberta, la société doit s’enregistrer comme société extraprovinciale ; à Winnipeg, les hausses de loyer sont encadrées (1,8 % en 2026).</p><p><strong>Prix cibles.</strong> Les boutons 200 k$, 350 k$, 450 k$ et 550 k$ chargent un type de bien, ses loyers et frais estimatifs, et la mise de fonds qui le rend positif (DSCR ≥ 1,10). Les montants négatifs sont affichés tels quels : ils montrent ce qu’il faut corriger.</p>
+      <p><strong>Contrôle.</strong> Avec le scénario de base et l’option à 550 000 $ (hypothèses par défaut), le simulateur donne les mêmes résultats que le modèle Excel (Marrakech_Living_Fund_I_Modele_financier.xlsx) : achats aux mois 18, 29, 41 et 52, valeur nette de 1 174 717 $ à la fin de l’an 5.</p><p><strong>Remboursement anticipé.</strong> Si l’option est activée, à partir de l’an 6, tout l’argent au-delà de la réserve exigée et du coussin rembourse les hypothèques, la plus grosse d’abord, dans la limite du plafond annuel (15 % du prêt initial, le privilège habituel d’un prêt fermé). Le paiement mensuel reste le même : le prêt s’éteint plus tôt.</p><p><strong>Revente.</strong> L’onglet Revente prolonge la projection jusqu’à 25 ans : contributions pendant 60 mois, aucun achat après l’an 5, appréciation et croissance des loyers « après l’an 5 » saisies dans les hypothèses, frais de vente et impôt de la société sur le gain (≈ 23,3 % du gain, avant remboursement au titre de dividendes), avant impôt personnel.</p><p><strong>6 logements MLI.</strong> Ce bouton charge un immeuble existant de 6 logements à Edmonton financé par le programme MLI Select de la SCHL : 5 % de mise de fonds, prime de 4 % ajoutée au prêt, amortissement de 50 ans, taux de 4,10 %, un achat tous les 6 mois, 8 immeubles au maximum. Ce programme exige au moins 5 logements, un engagement de loyers abordables et une valeur nette des emprunteurs d’au moins 25 % du prêt.</p><p><strong>Villes.</strong> Les boutons Calgary, Edmonton, Saskatoon, Regina et Winnipeg chargent une maison type à deux logements, ses loyers, son taux de taxe foncière, ses frais de clôture (taxe de mutation du Manitoba comprise) et la mise de fonds qui la rend positive. Hors Alberta, la société doit s’enregistrer comme société extraprovinciale ; à Winnipeg, les hausses de loyer sont encadrées (1,8 % en 2026).</p><p><strong>Prix cibles.</strong> Les boutons 200 k$, 350 k$, 450 k$ et 550 k$ chargent un type de bien, ses loyers et frais estimatifs, et la mise de fonds qui le rend positif (DSCR ≥ 1,10). Les montants négatifs sont affichés tels quels : ils montrent ce qu’il faut corriger.</p>
       <p><strong>Sources des hypothèses par défaut.</strong> CREB (références d’octobre 2026) ; SCHL (vacance et loyers 2025 à Calgary) ; Ville de Calgary (taux de taxe 2026 : 0,66499 %) ; Banque du Canada (taux directeur, 28 oct. 2026) ; Ratehub et nesto (taux 5 ans fixes, sept. 2026). Ce sont des estimations, pas des offres ni des garanties.</p>
     </div>
   </div>
@@ -208,7 +208,7 @@ const PRESETS={
 };
 const DEFAULTS={members:12,fund:[750,1500,1500,1500,1500],rot:[750,0,0,0,0],setup:9500,admin:5200,
   amort:25,tax:0.66499,price:550000,reno:5000,arv:570000,rent:3900,fee:0,ins:180,util:150,mgmt:8,maint:5,capex:4,
-  closing:6300,dp:30,rm:2,resm:6,maxH:5,gap:10,minM:12,mode:'auto',manual:[18,29,41,52,0],prem:0,sellCost:4.5,cgTax:23.33};
+  closing:6300,dp:30,rm:2,resm:6,maxH:5,gap:10,minM:12,mode:'auto',manual:[18,29,41,52,0],prem:0,sellCost:4.5,cgTax:23.33,prepay:'oui',prepayCap:15,buffer:25000};
 const CITIES={
   cal:{price:550000,rent:3900,fee:0,ins:180,util:150,reno:5000,arv:570000,maint:5,capex:4,dp:30,rm:2,tax:0.66499,closing:6300,prem:0,amort:25,maxH:5,gap:10},
   edm:{price:450000,rent:3300,fee:0,ins:170,util:150,reno:5000,arv:465000,maint:5,capex:4,dp:34,rm:2,tax:1.03,closing:6000,prem:0,amort:25,maxH:5,gap:10},
@@ -247,6 +247,7 @@ const FIELDS=[
  ]},
  {g:'Revente (onglet Revente)',items:[
    {k:'appLong',l:'Appréciation annuelle après l’an 5',u:'%',step:0.5,preset:true},{k:'rgLong',l:'Croissance des loyers après l’an 5',u:'%',step:0.5,preset:true},
+   {k:'prepay',l:'Rembourser les hypothèques avec les loyers nets (dès l’an 6)',sel:[['oui','Oui'],['non','Non']]},{k:'prepayCap',l:'Plafond de remboursement anticipé',u:'% du prêt / an',step:1},{k:'buffer',l:'Coussin d’encaisse conservé',u:'$',step:5000},
    {k:'sellCost',l:'Frais de vente',u:'% du prix',step:0.5},{k:'cgTax',l:'Impôt de la société sur le gain',u:'% du gain',step:0.5},
  ]},
  {g:'Fonds et règles d’achat',items:[
@@ -260,8 +261,8 @@ const FIELDS=[
 let preset='Base';
 let A=load()||fresh('Base');
 function fresh(p){const o=JSON.parse(JSON.stringify(DEFAULTS));Object.assign(o,JSON.parse(JSON.stringify(PRESETS[p])));return o}
-function save(){try{localStorage.setItem('mlf-asm-v4',JSON.stringify({A,preset}))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem('mlf-asm-v4'));if(s&&s.A){preset=s.preset||'Base';return Object.assign(fresh(preset),s.A)}}catch(e){}return null}
+function save(){try{localStorage.setItem('mlf-asm-v5',JSON.stringify({A,preset}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('mlf-asm-v5'));if(s&&s.A){preset=s.preset||'Base';return Object.assign(fresh(preset),s.A)}}catch(e){}return null}
 
 const mr=r=>Math.pow(1+r/2,1/6)-1;
 const pmt=(P,r,y)=>{const i=mr(r),n=y*12;return P*i/(1-Math.pow(1+i,-n))};
@@ -291,7 +292,14 @@ function run(a,months=60){
     else if(a.mode==='manual') doBuy=a.manual.includes(m)&&props.length<5;
     else doBuy=m>=a.minM&&cash-need>=resAll&&(!props.length||m-props[props.length-1].m>=a.gap)&&props.length<a.maxH;
     let out=0;
-    if(doBuy){cash-=need;out=need;props.push({m,price,bal:loan,pmt:pp,need,cost:price+a.closing+a.reno*(1+over),ok:cash>=resAll});buys.push(m)}
+    if(doBuy){cash-=need;out=need;props.push({m,price,bal:loan,orig:loan,preY:{},pmt:pp,need,cost:price+a.closing+a.reno*(1+over),ok:cash>=resAll});buys.push(m)}
+    if(a.prepay==='oui'&&m>60){
+      let surplus=cash-props.filter(q=>q.bal>0).reduce((s,q)=>s+a.resm*(q.pmt+q.price*tax/12+a.ins),0)-a.buffer;
+      for(const q of props.filter(q=>q.bal>0).sort((x,z)=>z.bal-x.bal)){
+        if(surplus<=0)break;const used=q.preY[y]||0,room=a.prepayCap/100*q.orig-used,amt=Math.min(surplus,room,q.bal);
+        if(amt>0){q.bal-=amt;q.preY[y]=used+amt;cash-=amt;surplus-=amt}
+      }
+    }
     const val=props.reduce((s,q)=>s+(m>q.m+a.rm?a.arv*hpi:q.price),0), debt=props.reduce((s,q)=>s+q.bal,0);
     const reqRes=props.reduce((s,q)=>s+a.resm*(q.pmt+q.price*tax/12+a.ins+a.fee),0);
     const contrib=(rows.length?rows[rows.length-1].contrib:0)+infl;

@@ -385,21 +385,35 @@ notes(s,"Hypothèses par scénario (onglet « Hypothèses ») :\n• Prudent : t
 
 # 18 RULES
 # 17b EXIT
-s=base('Et si tout était vendu ? Le rendement après 5, 10, 15, 20 et 25 ans','Article XVI bis — De la liquidation du portefeuille',src='Modèle MLF I, onglet « Revente_5_a_25_ans » ; scénario de base, 4 maisons à Calgary ; avant impôt personnel')
+s=base('Si tout était vendu : le rendement après 5 à 25 ans','Article XVI bis — De la liquidation du portefeuille',src='Modèle MLF I, onglet « Revente_5_a_25_ans » ; scénario de base, 4 maisons à Calgary ; avant impôt personnel')
 rows=[['Vente de toutes les maisons après…','5 ans','10 ans','15 ans','20 ans','25 ans'],
 ['Valeur des maisons','2,47 M$','2,72 M$','3,01 M$','3,32 M$','3,67 M$'],
-['Hypothèques restantes','1,53 M$','1,32 M$','1,05 M$','0,72 M$','0,30 M$'],
-['Encaisse accumulée (loyers nets réinvestis)','0,23 M$','0,39 M$','0,67 M$','1,08 M$','1,67 M$'],
-['Produit net après frais de vente et impôt','1,06 M$','1,61 M$','2,36 M$','3,34 M$','4,60 M$'],
-['Part d’un membre','88 100 $','134 600 $','196 800 $','278 400 $','383 400 $'],
-['Multiple sur son apport net de 81 000 $','1,09x','1,66x','2,43x','3,44x','4,73x'],
-['TRI annuel du membre — base','3,8 %','7,2 %','7,5 %','7,4 %','7,2 %'],
-['TRI annuel — prudent · optimiste','−0,3 % · 8,0 %','3,8 % · 10,0 %','4,7 % · 9,8 %','5,1 % · 9,3 %','5,3 % · 8,9 %'],
-['Gain moyen par membre et par mois','119 $','446 $','643 $','822 $','1 008 $']]
+['Hypothèques restantes (remboursement anticipé)','1,53 M$','0,99 M$','0,39 M$','0 $','0 $'],
+['Encaisse (réserve conservée)','0,23 M$','0,09 M$','0,09 M$','0,55 M$','1,65 M$'],
+['Produit net après frais de vente et impôt','1,06 M$','1,64 M$','2,45 M$','3,53 M$','4,88 M$'],
+['Part d’un membre','88 100 $','136 700 $','203 800 $','294 100 $','406 300 $'],
+['Multiple sur son apport net de 81 000 $','1,09x','1,69x','2,52x','3,63x','5,02x'],
+['TRI annuel du membre — base','3,8 %','7,4 %','7,8 %','7,7 %','7,5 %'],
+['TRI annuel — prudent · optimiste','−0,3 % · 8,0 %','4,1 % · 10,1 %','5,1 % · 9,9 %','5,5 % · 9,5 %','5,7 % · 9,0 %'],
+['Gain moyen par membre et par mois','119 $','464 $','682 $','888 $','1 084 $']]
 table(s,Inches(.6),Inches(1.7),Inches(12.15),rows,[4.35,1.56,1.56,1.56,1.56,1.56],rowh=.42,size=11.5,hl_rows=(5,7),first_bold=True)
 rect(s,Inches(.6),Inches(6.05),Inches(12.15),Inches(.85),LG)
-txt(s,Inches(.85),Inches(6.12),Inches(11.7),Inches(.75),[('Lecture : vendre après 5 ans ne fait que rendre le capital (les frais de vente de 4,5 % absorbent le gain). Le temps fait le travail : les locataires remboursent les hypothèques et les loyers nets s’accumulent. Au-delà de 10 ans, le TRI se stabilise autour de 7 % par an dans le scénario de base.',{'size':11.5})])
+txt(s,Inches(.85),Inches(6.12),Inches(11.7),Inches(.75),[('Lecture : vendre après 5 ans ne fait que rendre le capital (les frais de vente de 4,5 % absorbent le gain). À partir de l’an 6, les loyers nets remboursent les hypothèques : la dette est éteinte vers l’an 20 et le TRI se stabilise autour de 7,5 % par an dans le scénario de base.',{'size':11.5})])
 notes(s,"Méthode. Les membres contribuent pendant 60 mois ; aucune maison n'est achetée après l'an 5 ; les maisons sont conservées et les hypothèques renouvelées au même taux ; l'appréciation après l'an 5 est de 1 %, 2 % ou 3 % par an (prudent, base, optimiste) et les loyers croissent de 1,5 %, 2 % ou 3 %. À la vente, on déduit des frais de 4,5 % (courtage et juridique), les soldes hypothécaires et un impôt de la société d'environ 23,3 % du gain en capital (la moitié du gain est imposable au taux d'environ 46,7 % des revenus de placement d'une SPCC albertaine ; une partie est remboursable au versement de dividendes, ce qui n'est pas compté ici, par prudence). L'impôt personnel des membres n'est pas compris.\n\nLe TRI est calculé sur les flux réels d'un membre : −1 500 $ par mois pendant 60 mois, +9 000 $ d'allocation rotative au mois 7, puis sa part du produit net. Aucune distribution n'est supposée avant la vente ; en pratique, le cash-flow accumulé pourrait être distribué à partir de l'an 6, ce qui ne change pas la valeur totale.\n\nLes résultats ne sont pas garantis : ils dépendent de l'appréciation, des taux de renouvellement et de la vacance.")
+
+# 17b2 WINNERS
+s=base('Les options qui rapportent dans les trois scénarios','Article XVI ter — De la sélection des options',src='Modèle MLF I, onglets « Options_gagnantes » et « Remboursement_anticipe » ; recherche systématique sur 28 options × 3 scénarios × 5 horizons')
+rows=[['Vente après…','5 ans','10 ans','15 ans','20 ans','25 ans'],
+['Options gagnantes (TRI > 0 dans les 3 scénarios)','2 sur 28','28 sur 28','28 sur 28','28 sur 28','28 sur 28'],
+['Meilleure option en maisons','Calgary, 40 %','Calgary, 30 %, remb.','Calgary, 30 %, remb.','Calgary, 30 %, remb.','Calgary, 30 %, remb.'],
+['TRI prudent / base / optimiste','0,4 / 3,4 / 6,4 %','4,1 / 7,4 / 10,1 %','5,1 / 7,8 / 9,9 %','5,5 / 7,7 / 9,5 %','5,7 / 7,5 / 9,0 %'],
+['Meilleure option au total','Calgary, 40 %','MLI 6 log., 5 %, remb.','MLI 6 log., 5 %, remb.','MLI 6 log., 5 %, remb.','MLI 6 log., 5 %, remb.'],
+['TRI prudent / base / optimiste','0,4 / 3,4 / 6,4 %','6,1 / 13,3 / —','8,9 / 13,4 / —','9,3 / 12,5 / —','9,2 / 11,5 / —']]
+table(s,Inches(.6),Inches(1.7),Inches(12.15),rows,[3.55,1.72,1.72,1.72,1.72,1.72],rowh=.5,size=11,hl_rows=(2,3),first_bold=True)
+rect(s,Inches(.6),Inches(4.95),Inches(12.15),Inches(1.9),CH)
+txt(s,Inches(.85),Inches(5.05),Inches(11.7),Inches(1.75),[('Il est résolu ce qui suit',{'bold':True,'color':GO,'size':13}),('1. Le fonds ne vend aucun bien avant la 10e année : avant, une seule option sur 28 reste gagnante en scénario prudent, et de justesse.',{}),('2. À partir de l’an 6, les loyers nets remboursent les hypothèques par anticipation (15 % du prêt initial par an au plus, réserve conservée). La dette des 4 maisons est éteinte vers l’an 20.',{}),('3. Option retenue : Calgary, 30 % de mise de fonds, remboursement anticipé ; phase 2 : 6 logements MLI Select.',{})],size=11.5,color=WH,spacing=3)
+notes(s,"Méthode de la recherche. Six types de biens (bungalow avec suite à Calgary, Edmonton, Saskatoon et Regina, duplex à Winnipeg, immeuble de 6 logements MLI Select à Edmonton), deux ou trois mises de fonds chacun, avec ou sans remboursement anticipé : 28 options. Chacune est simulée sur 25 ans dans les trois scénarios, puis vendue après 5, 10, 15, 20 ou 25 ans. Une option n'est retenue à un horizon que si le TRI d'un membre y est positif dans les trois scénarios, y compris le scénario prudent (taux de 5,5 %, vacance de 7 %, prix en baisse de 3 % la première année).\n\nLe remboursement anticipé augmente le rendement parce que chaque dollar remboursé économise le taux hypothécaire (4,75 %) au lieu de rapporter le taux d'un compte d'épargne (2,5 %). Effet pour les 4 maisons de Calgary : part d'un membre à 25 ans de 406 300 $ au lieu de 383 400 $ ; TRI de 7,5 % au lieu de 7,2 % ; dette nulle dès l'an 20. Contrepartie : les surplus ne sont pas distribués pendant cette période.\n\nPour l'option MLI, la colonne optimiste n'est pas affichée au total pour rester lisible ; elle figure dans l'onglet Options_gagnantes.")
+
 
 # 17c MLI SELECT
 s=base('Option SCHL MLI Select : des immeubles de 6 logements avec 5 % de mise de fonds','Article IX bis — Du financement assuré par la SCHL',src='Guides MLI Select 2026 (courtiers) ; annonce 11446 92 St NW, Edmonton (mai 2026) ; modèle MLF I, onglets « SCHL_MLI_Select » et « Revente_5_a_25_ans »')
@@ -436,7 +450,7 @@ for i,(t,items,col) in enumerate([('Ce que le modèle apporte',['Discipline d’
     rect(s,x,Inches(2.25),Inches(3.95),Inches(4.6),WH,line=LG)
     txt(s,x+Inches(.2),Inches(2.4),Inches(3.55),Inches(4.4),['• '+it for it in items],size=12,spacing=8)
 rect(s,Inches(8.9),Inches(1.75),Inches(3.85),Inches(5.1),CH)
-txt(s,Inches(9.1),Inches(1.9),Inches(3.5),Inches(4.9),[('À trancher avant le premier dollar',{'bold':True,'color':GO,'size':13.5}),('1. Engagement sur 60 mois · Plan A ou Plan B',{}),('2. Deux conventions et deux comptes',{}),('3. Ordre de rotation et garanties des premiers rangs',{}),('4. Qui accepte de se porter garant ?',{}),('5. Structure et dispense de prospectus (avocat)',{}),('6. Calgary puis Edmonton · 550 000 $ · 30 %',{}),('7. SCHL MLI Select en phase 2',{}),('8. Règles de défaut, de retrait et de sortie',{}),('Les 42 questions et leurs réponses : document joint.',{'italic':True,'size':10.5,'color':SAND})],size=12,color=WH,spacing=6)
+txt(s,Inches(9.1),Inches(1.9),Inches(3.5),Inches(4.9),[('À trancher avant le premier dollar',{'bold':True,'color':GO,'size':13.5}),('1. Engagement sur 60 mois · Plan A ou Plan B',{}),('2. Deux conventions et deux comptes',{}),('3. Ordre de rotation et garanties des premiers rangs',{}),('4. Qui accepte de se porter garant ?',{}),('5. Structure et dispense de prospectus (avocat)',{}),('6. Calgary puis Edmonton · 550 000 $ · 30 %',{}),('7. SCHL MLI Select en phase 2',{}),('8. Règles de défaut, de retrait et de sortie',{}),('Les 43 questions et leurs réponses : document joint.',{'italic':True,'size':10.5,'color':SAND})],size=12,color=WH,spacing=6)
 notes(s,"Verdict de l'équipe : l'idée est solide sur le plan de la discipline et de la cohésion, mais la version initiale (12 mois, puis achat) ne fonctionne pas financièrement. Version recommandée :\n1) Objectif des fondateurs : une maison par année. Cela exige ≈ 210 000 $ de capital neuf par an ;\n2) Plan A (recommandé) : Ndjangui 50/50 pendant 12 mois, puis 100 % des 1 500 $ au fonds. Plan B : Ndjangui maintenu et contribution portée à 2 250 $ dès le mois 13 (coût de 126 000 $ par membre sur 5 ans au lieu de 90 000 $). Les deux donnent le même capital au fonds ;\n3) Maisons achetées vers les mois 18, 29, 41 et 52 : bungalows à 550 000 $ avec suite légale existante à Calgary, puis Edmonton en complément, mise de fonds de 30 % à 34 % ;\n4) Société albertaine, convention unanime, dispense de prospectus confirmée ; caisse rotative séparée ;\n5) Gestion externe, double signature, rapports mensuels ;\n6) Deuxième acquisition seulement si les déclencheurs sont atteints.")
 
 # 20 FOUNDING 12
