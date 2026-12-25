@@ -27,7 +27,7 @@ a site change, stop and tell the owner.
 | `studio/private/reports/` | Post log exports, analytics, weekly reviews |
 | `studio/tools/validate_series.py` | `python3 studio/tools/validate_series.py studio/private/series/<CODE>` |
 | `studio/tools/check_studio.py` | `python3 studio/tools/check_studio.py`; run after editing agents, skills or this file |
-| `studio/tools/make_calendar.py`, `post_log.py`, `qa_film.py` | Calendar, production log, film checks |
+| `studio/tools/make_calendar.py`, `post_log.py`, `qa_film.py`, `dashboard_data.py` | Calendar, production log, film checks, dashboard data |
 
 The tools in the last row are maintained separately. Read `--help` before first use. If one is missing,
 say so and do its job by hand in writing; never report a check as run when it was not.
