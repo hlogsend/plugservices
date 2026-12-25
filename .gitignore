@@ -5,3 +5,6 @@ node_modules/
 
 # Unreleased stories, business numbers and media stay out of this public repository
 studio/private/
+
+__pycache__/
+.pytest_cache/
