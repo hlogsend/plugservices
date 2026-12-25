@@ -1,0 +1,258 @@
+{
+  "id": "psEmergencyFb001",
+  "name": "PlugServices - emergency fallback",
+  "active": false,
+  "nodes": [
+    {
+      "id": "5806d63f-76e4-5b57-90f9-305abc269b84",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "content": "## Emergency fallback\nEvery 30 minutes. Finds failed posts, posts with an unknown result, live posts without an AI label, overdue posts and a thin buffer.\n\nIt tries to queue an approved buffer episode for a failed post that has none. The queued post still passes every lock in the publishing workflow. It never retries an unknown result.",
+        "width": 560,
+        "height": 260
+      }
+    },
+    {
+      "id": "5674bb7a-6bca-50af-acd2-2d394d8fedbc",
+      "name": "On schedule (Calgary time)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "03a39aea-c675-54a9-b6c4-b85c52d6f388",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3a029b0d-b978-5c0b-9423-202b15a79e2d",
+      "name": "Find problems",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" attention"
+      }
+    },
+    {
+      "id": "14bbb58e-2227-5a2f-ad1f-f28db91d9781",
+      "name": "Problems found",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return JSON.parse($input.first().json.stdout).map(p => ({ json: { ...p, needs_fallback: 'fallback' in p && p.fallback === null } }));"
+      }
+    },
+    {
+      "id": "72ca3fe1-ec65-5e5b-89b1-2ce79744489d",
+      "name": "Failed with no fallback?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5dc6ab7a-2b0a-562d-bf18-282b58f3825a",
+              "leftValue": "={{ $json.needs_fallback === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e7952ac3-a02a-5882-8f22-7e8d10b9faf7",
+      "name": "Queue a buffer episode",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -180
+      ],
+      "parameters": {
+        "command": "=python3 \"$STUDIO_DIR/studio/tools/post_log.py\" fallback {{ Number($json.post) }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3974cd3b-8e56-52db-9722-2d69273cb9a4",
+      "name": "No fallback needed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -20
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0c5d6d72-8446-5621-b634-a290243f8f84",
+      "name": "One alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        160
+      ],
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => `- ${i.json.what}${i.json.detail ? ` (${i.json.detail})` : ''}`);\nreturn [{ json: { count: items.length, alert: items.join('\\n') } }];"
+      }
+    },
+    {
+      "id": "55c46503-9b8c-547e-80d9-c09ed706e1bf",
+      "name": "Email the alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        160
+      ],
+      "parameters": {
+        "fromEmail": "set-me@example.invalid",
+        "toEmail": "set-me@example.invalid",
+        "subject": "=PlugServices Originals: {{ $json.count }} problem(s) need a person",
+        "emailFormat": "text",
+        "text": "={{ $json.alert }}",
+        "options": {}
+      },
+      "disabled": true,
+      "notes": "Disabled. Add an SMTP credential in n8n, set both addresses, then enable."
+    }
+  ],
+  "connections": {
+    "On schedule (Calgary time)": {
+      "main": [
+        [
+          {
+            "node": "Find problems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Find problems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find problems": {
+      "main": [
+        [
+          {
+            "node": "Problems found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Problems found": {
+      "main": [
+        [
+          {
+            "node": "Failed with no fallback?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Failed with no fallback?": {
+      "main": [
+        [
+          {
+            "node": "Queue a buffer episode",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No fallback needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One alert": {
+      "main": [
+        [
+          {
+            "node": "Email the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Edmonton",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}
