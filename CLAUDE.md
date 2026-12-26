@@ -72,8 +72,8 @@ Only the owner's own words create one. Quote them. Never write a record from inf
 | Rendering | Higgsfield sandbox: Wan 2.2 image-to-video, Qwen3-TTS, MuseTalk, ffmpeg | Chosen; judge each output |
 | Talking shots | Hugging Face free tools (LTX-2.5), then voice matching in the Higgsfield sandbox | Tested on one episode. Free daily limit; never work around it. The owner approves sending material **per episode** (`studio/private/approvals/<EPISODE-ID>-huggingface.json`) |
 | Instagram | Zapier API request: create a `REELS` container with `is_ai_generated=true`, wait for `FINISHED`, publish, read the field back | **Works**: label read back on one live film |
-| Facebook | Composio `FACEBOOK_PUBLISH_PAGE_REEL` with `is_ai_generated: true`. Not Zapier: its video action has no label. Never look up or return a page access token | **Untested**; needs the owner's one-time sign-in |
-| YouTube | Upload as private, set `status.containsSyntheticMedia` through the API, read it back, then make it public | **Untested**; the Zapier upload answered 429 on 2026-12-26 |
+| Facebook | Composio `FACEBOOK_PUBLISH_PAGE_REEL` with `file_url` and `is_ai_generated: true`; read back with `FACEBOOK_LIST_PAGE_REELS` (`fields`, never `access_token`). Not Zapier: its video action has no label | **Works** for posting. The label cannot be read back through the API: a person must look at the Reel |
+| YouTube | Composio `YOUTUBE_MULTIPART_UPLOAD_VIDEO` as private, set `status.containsSyntheticMedia` through the API, read it back, then make it public | **Untested**: connected on 2026-12-26, but the daily quota was used up. It resets at midnight Pacific |
 | Website | Pull request in `hlogsend/plugservices-web` (read its `CLAUDE.md`), test the Deploy Preview, merge, run its AFTER checks. Never from this repository | **Works**: `/watch` |
 | TikTok | Higgsfield TikTok connector; the owner submits its form | **Untested** for this studio |
 | Buffer, n8n | none | **Not connected**; do not plan around them |
@@ -82,6 +82,12 @@ Only the owner's own words create one. Quote them. Never write a record from inf
 - The plain Zapier upload actions show no field for an AI label; use the routes above. Until a test proves how
   the label is set on a platform, films for that platform are held.
 - `/watch` must always show "AI-generated fiction" beside the player.
+- **Look for a known route before asking the owner.** Check this table, the owner's skills and earlier sessions
+  first. If a route is blocked, try the next approved one, then ask for one small action. Never get around a
+  login, quota or approval.
+- **Chrome** works only where the Claude in Chrome extension is connected (tools `mcp__claude-in-chrome__*`),
+  usually a session on the owner's computer. Look for those tools first. A cloud session started from a phone
+  has not had them; there, use Composio sign-in links, which expire after 10 minutes.
 - Connector tool names can differ between sessions. If a named tool is absent, report it; do not improvise.
 
 ## How work flows
