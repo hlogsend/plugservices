@@ -75,7 +75,7 @@ Only the owner's own words create one. Quote them. Never write a record from inf
 | Facebook | Composio `FACEBOOK_PUBLISH_PAGE_REEL` with `file_url` and `is_ai_generated: true`; read back with `FACEBOOK_LIST_PAGE_REELS` (`fields`, never `access_token`). Not Zapier: its video action has no label | **Works** for posting. The label cannot be read back through the API or seen on the logged-out page, and editing it later was refused for lack of permission: someone signed in must look at the Reel |
 | YouTube | Composio `YOUTUBE_MULTIPART_UPLOAD_VIDEO` as private, set `status.containsSyntheticMedia` through the API, read it back, then make it public | **Untested**: connected on 2026-12-26, but the daily quota was used up. It resets at midnight Pacific |
 | Website | Pull request in `hlogsend/plugservices-web` (read its `CLAUDE.md`), test the Deploy Preview, merge, run its AFTER checks. Never from this repository | **Works**: `/watch` |
-| TikTok | Higgsfield TikTok connector; the owner submits its form | **Untested** for this studio |
+| TikTok | Higgsfield TikTok form (`tiktok_prepare_publish`, `is_aigc: true`); the owner submits it. Composio is connected and can list videos and stats, but TikTok lets it post privately only, and neither route can edit the profile | **Untested** for a public post |
 | Buffer, n8n | none | **Not connected**; do not plan around them |
 
 - Use the sandbox's open models. Higgsfield's hosted generators spend credits: rule 2 applies.
