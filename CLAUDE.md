@@ -70,6 +70,7 @@ Only the owner's own words create one. Quote them. Never write a record from inf
 |---|---|---|
 | Stills | Canva | In use for stills; check each one for a watermark and usage rights |
 | Rendering | Higgsfield sandbox: Wan 2.2 image-to-video, Qwen3-TTS, MuseTalk, ffmpeg | Chosen; judge each output |
+| Talking shots | Hugging Face free tools (LTX-2.5), then voice matching in the Higgsfield sandbox | Tested on one episode. Free daily limit; never work around it. The owner approves sending material **per episode** (`studio/private/approvals/<EPISODE-ID>-huggingface.json`) |
 | Instagram, Facebook, YouTube | Zapier | **Untested** for this studio |
 | TikTok | Higgsfield TikTok connector; the owner submits its form | **Untested** for this studio |
 | Buffer, n8n | none | **Not connected**; do not plan around them |
