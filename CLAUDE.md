@@ -98,6 +98,13 @@ script -> validator and reviews -> **owner** -> shot list and stills -> video an
   because a subagent may not be able to start other agents. Otherwise the main session does its job by
   following the `drama-master-producer` skill.
 - The agent that made something never signs it off. Reviewers have read-only tools and return findings.
+- **Owner's quality gate (standing rule, 2026-12-27).** Before any film is shown as finished or published, run a loop
+  (`/loop` with the superpowers skills): an improver agent fixes, then independent reviewer agents check the **entire** film
+  and score it out of 100. Repeat until every reviewer gives 100. Scores must be honest: never tell a reviewer what
+  score is wanted, never average, and never raise a score without a fix. Below 100, the film is **held** and the owner gets the real
+  scores and what is left. This does not replace the owner's own approval.
+- Every episode has a PlugServices ticket scene with a clear reason to open PlugServices, a clear reason to need the
+  ticket, and smooth cuts in and out. It must never feel like an advert dropped into the story.
 - Daily work: `daily-drama-production`. Weekly: `weekly-growth-review`.
 
 ## Reporting
