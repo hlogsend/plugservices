@@ -1,0 +1,263 @@
+{
+  "id": "psDailyProduct01",
+  "name": "PlugServices - daily production",
+  "active": false,
+  "nodes": [
+    {
+      "id": "e14bcd80-fc82-5a68-a748-c64c792bf144",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "content": "## Daily production\nEvery day 07:00 Calgary. Loads the calendar, lists every film airing in 14 days that still lacks a script approval, a film, a film approval, a publish approval or a queue entry, and checks the 14-day buffer.\n\nIt reports work. It never approves or publishes. The email step is disabled until you add your own SMTP credential.",
+        "width": 560,
+        "height": 260
+      }
+    },
+    {
+      "id": "62204586-367a-54fe-abfb-5660aaba86af",
+      "name": "On schedule (Calgary time)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3c571c73-1a5c-5df5-9d81-f003f047a769",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3f488934-fe3b-5c0b-8e2d-33635b20f86b",
+      "name": "Load calendar",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" import-calendar"
+      }
+    },
+    {
+      "id": "95b54712-4442-510d-855d-fedc578f28e5",
+      "name": "List open work",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" todo --days 14"
+      }
+    },
+    {
+      "id": "e776e4d5-f2e9-5441-ac7c-b964ef9760d5",
+      "name": "Check buffer",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" buffer"
+      }
+    },
+    {
+      "id": "6ffd6b92-4569-5f75-af83-bf9bbf0b6686",
+      "name": "Write brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const todo = JSON.parse($('List open work').first().json.stdout);\nconst buffer = JSON.parse($('Check buffer').first().json.stdout);\nconst lines = todo.map(t => `${t.air.slice(0, 10)}  ${t.episode} ${t.language}: ${t.next}`);\nreturn [{ json: { open: todo.length, buffer_days: buffer.buffer_days, buffer_ok: buffer.ok,\n  brief: `Buffer: ${buffer.buffer_days} of ${buffer.target_days} days\\nOpen jobs: ${todo.length}\\n\\n${lines.join('\\n')}` } }];"
+      }
+    },
+    {
+      "id": "a0bdfc24-18a9-5685-a951-51751bb4e7fd",
+      "name": "Anything to do?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8a86a2b9-8534-5953-9744-a97907039771",
+              "leftValue": "={{ $json.open > 0 || !$json.buffer_ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3394ffd8-6624-5bb8-9e40-be80f7b9b048",
+      "name": "Email the brief",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        -80
+      ],
+      "parameters": {
+        "fromEmail": "set-me@example.invalid",
+        "toEmail": "set-me@example.invalid",
+        "subject": "=PlugServices Originals: {{ $json.open }} open jobs, buffer {{ $json.buffer_days }} days",
+        "emailFormat": "text",
+        "text": "={{ $json.brief }}",
+        "options": {}
+      },
+      "disabled": true,
+      "notes": "Disabled. Add an SMTP credential in n8n, set both addresses, then enable."
+    },
+    {
+      "id": "68a8b7a3-7023-5dce-bfe2-08db881cc8c9",
+      "name": "All clear",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "On schedule (Calgary time)": {
+      "main": [
+        [
+          {
+            "node": "Load calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Load calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load calendar": {
+      "main": [
+        [
+          {
+            "node": "List open work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List open work": {
+      "main": [
+        [
+          {
+            "node": "Check buffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check buffer": {
+      "main": [
+        [
+          {
+            "node": "Write brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write brief": {
+      "main": [
+        [
+          {
+            "node": "Anything to do?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to do?": {
+      "main": [
+        [
+          {
+            "node": "Email the brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "All clear",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Edmonton",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}

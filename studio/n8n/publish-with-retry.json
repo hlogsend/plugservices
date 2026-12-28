@@ -1,0 +1,729 @@
+{
+  "id": "psPublishRetry01",
+  "name": "PlugServices - publish with retry",
+  "active": false,
+  "nodes": [
+    {
+      "id": "2ba681f4-8e01-5b35-ab42-82faa2d0699a",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "content": "## Publish with retry\nEvery 5 minutes. THREE locks, all shut on import: this workflow is inactive, `publishing_enabled` is false, and the four publishing steps are disabled.\n\npost_log.py lists only films with a named publish approval for that exact file. It is told BEFORE sending, so nothing goes out twice. Retries live there (3 tries, 5 and 20 minutes, then a buffer episode). Never turn on n8n's own Retry On Fail for a publishing step.\n\nA result without a read-back is logged as UNKNOWN and waits for a person.",
+        "width": 560,
+        "height": 260
+      }
+    },
+    {
+      "id": "6135c5da-80a4-5aa2-9955-006216e1e6c7",
+      "name": "On schedule (Calgary time)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "84fd0e42-2851-5e62-9a38-dd07861c6e64",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5592b50f-de98-53fa-9039-30325eda8dcd",
+      "name": "Publishing switch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "publishing-enabled",
+              "name": "publishing_enabled",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1b9448f3-f6be-5520-b3bc-1c3a6d8a71ef",
+      "name": "List due posts",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        420,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" due"
+      }
+    },
+    {
+      "id": "917cdb29-7256-52e9-953b-3bf00db0ba24",
+      "name": "One item per post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const enabled = $('Publishing switch').first().json.publishing_enabled === true;\nreturn JSON.parse($input.first().json.stdout).map(p => ({ json: { ...p, publishing_enabled: enabled } }));"
+      }
+    },
+    {
+      "id": "1c2d002b-1f27-5774-91ca-53e44c6be713",
+      "name": "Approved and switched on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f4dbe885-3b0f-503b-aa4c-4d8002ea8193",
+              "leftValue": "={{ $json.publishing_enabled === true && !!$json.publish_approved_by }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5cae5b7e-b62c-5325-aa0b-c214c3b10215",
+      "name": "Held",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a40730bf-494b-5111-8abd-736998c21ebb",
+      "name": "One post at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1040,
+        -60
+      ],
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "e1a8d20c-061f-56a1-b7fc-9c4916614b35",
+      "name": "Finished",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        -200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0c3f5401-d5f5-53f3-ac5c-0239c2cdafd9",
+      "name": "Record attempt first",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        -20
+      ],
+      "parameters": {
+        "command": "=python3 \"$STUDIO_DIR/studio/tools/post_log.py\" record-attempt {{ Number($json.id) }}"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "fb55780b-e8ab-5609-b07d-8d46c3983364",
+      "name": "Which platform?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1480,
+        -40
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1b5dc6b6-b31a-57d3-8c09-a249677b74cf",
+                    "leftValue": "={{ $('One post at a time').item.json.platform }}",
+                    "rightValue": "tiktok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tiktok"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "55bc6023-edb2-58d0-98c1-6ab3746cb1aa",
+                    "leftValue": "={{ $('One post at a time').item.json.platform }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "instagram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3e679a5d-f130-58b2-9245-af371381168b",
+                    "leftValue": "={{ $('One post at a time').item.json.platform }}",
+                    "rightValue": "facebook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "facebook"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "83c43dea-9952-5e3a-9b6d-fa6d43f70de6",
+                    "leftValue": "={{ $('One post at a time').item.json.platform }}",
+                    "rightValue": "youtube",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "youtube"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "89316175-4ae2-5868-a291-dfa7ed2deb05",
+      "name": "Publish to TikTok",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        -280
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-tiktok-publish-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post_id: $('One post at a time').item.json.id, episode: $('One post at a time').item.json.episode_id, language: $('One post at a time').item.json.language, film: $('One post at a time').item.json.film, title: $('One post at a time').item.json.language === 'fr' ? $('One post at a time').item.json.title_fr : $('One post at a time').item.json.title_en, ai_generated: true }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Must send the AI-generated flag and answer {permalink} or {definite_error: true, message}.",
+      "notesInFlow": false
+    },
+    {
+      "id": "461ccdcf-98dd-500d-b6ef-e07b43d78a97",
+      "name": "Publish to Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-instagram-publish-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post_id: $('One post at a time').item.json.id, episode: $('One post at a time').item.json.episode_id, language: $('One post at a time').item.json.language, film: $('One post at a time').item.json.film, title: $('One post at a time').item.json.language === 'fr' ? $('One post at a time').item.json.title_fr : $('One post at a time').item.json.title_en, ai_generated: true }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Must send the AI-generated flag and answer {permalink} or {definite_error: true, message}.",
+      "notesInFlow": false
+    },
+    {
+      "id": "0cb270e9-cc34-5890-9c89-d3dbf936102a",
+      "name": "Publish to Facebook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-facebook-publish-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post_id: $('One post at a time').item.json.id, episode: $('One post at a time').item.json.episode_id, language: $('One post at a time').item.json.language, film: $('One post at a time').item.json.film, title: $('One post at a time').item.json.language === 'fr' ? $('One post at a time').item.json.title_fr : $('One post at a time').item.json.title_en, ai_generated: true }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Must send the AI-generated flag and answer {permalink} or {definite_error: true, message}.",
+      "notesInFlow": false
+    },
+    {
+      "id": "16b2daa6-e5be-5b64-8eef-e3c2327754bd",
+      "name": "Publish to YouTube",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-youtube-publish-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post_id: $('One post at a time').item.json.id, episode: $('One post at a time').item.json.episode_id, language: $('One post at a time').item.json.language, film: $('One post at a time').item.json.film, title: $('One post at a time').item.json.language === 'fr' ? $('One post at a time').item.json.title_fr : $('One post at a time').item.json.title_en, ai_generated: true }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Must send the AI-generated flag and answer {permalink} or {definite_error: true, message}.",
+      "notesInFlow": false
+    },
+    {
+      "id": "f4c58147-56eb-5113-964a-4fc556f1d63b",
+      "name": "Refused outright?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1960,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "891a5ef2-ce6b-5f52-b2f0-7526b7e7f7f8",
+              "leftValue": "={{ $json.definite_error === true || [400, 401, 403, 413, 422, 429].includes(Number($json.error?.status)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3cc5e675-c57a-545d-9e5d-062dfe061751",
+      "name": "Read the post back",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2180,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-read-back-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: $('One post at a time').item.json.platform, permalink: $json.permalink }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Must fetch the live post and answer {permalink, read_back_ok: true, ai_label_seen: true|false}.",
+      "notesInFlow": false
+    },
+    {
+      "id": "4c170120-e5f6-57e4-83ed-fbfa7ed034b4",
+      "name": "Classify result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        -40
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const q = s => \"'\" + String(s).replace(/'/g, \"'\\\\''\") + \"'\";\nconst id = Number($('One post at a time').item.json.id);\nconst r = $json, status = Number(r.error?.status);\nlet args;\nif (r.permalink && r.read_back_ok === true) {\n  args = `confirm ${id} --url ${q(r.permalink)} --read-back-at ${q(new Date().toISOString())} --ai-label ${r.ai_label_seen === true ? 'yes' : 'no'}`;\n} else if (r.definite_error === true || [400, 401, 403, 413, 422, 429].includes(status)) {\n  args = `fail ${id} --reason ${q(r.message || r.error?.message || 'refused by platform')}`;\n} else {\n  args = `fail ${id} --unknown --reason ${q('no read-back: ' + (r.error?.message || 'no answer from the publishing step'))}`;\n}\nreturn { json: { args } };"
+      }
+    },
+    {
+      "id": "dfcc53d9-1bda-5521-8094-ff0f2cf1588e",
+      "name": "Log result",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2620,
+        -40
+      ],
+      "parameters": {
+        "command": "=python3 \"$STUDIO_DIR/studio/tools/post_log.py\" {{ $json.args }}"
+      }
+    }
+  ],
+  "connections": {
+    "On schedule (Calgary time)": {
+      "main": [
+        [
+          {
+            "node": "Publishing switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Publishing switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which platform?": {
+      "main": [
+        [
+          {
+            "node": "Publish to TikTok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publish to Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publish to Facebook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publish to YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish to TikTok": {
+      "main": [
+        [
+          {
+            "node": "Refused outright?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish to Instagram": {
+      "main": [
+        [
+          {
+            "node": "Refused outright?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish to Facebook": {
+      "main": [
+        [
+          {
+            "node": "Refused outright?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish to YouTube": {
+      "main": [
+        [
+          {
+            "node": "Refused outright?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publishing switch": {
+      "main": [
+        [
+          {
+            "node": "List due posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List due posts": {
+      "main": [
+        [
+          {
+            "node": "One item per post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per post": {
+      "main": [
+        [
+          {
+            "node": "Approved and switched on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved and switched on?": {
+      "main": [
+        [
+          {
+            "node": "One post at a time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Held",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One post at a time": {
+      "main": [
+        [
+          {
+            "node": "Finished",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record attempt first",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record attempt first": {
+      "main": [
+        [
+          {
+            "node": "Which platform?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "One post at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refused outright?": {
+      "main": [
+        [
+          {
+            "node": "Classify result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the post back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the post back": {
+      "main": [
+        [
+          {
+            "node": "Classify result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify result": {
+      "main": [
+        [
+          {
+            "node": "Log result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log result": {
+      "main": [
+        [
+          {
+            "node": "One post at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Edmonton",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}

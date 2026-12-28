@@ -1,0 +1,522 @@
+{
+  "id": "psDailyMetrics01",
+  "name": "PlugServices - daily metrics",
+  "active": false,
+  "nodes": [
+    {
+      "id": "df188cfe-159c-5ea1-836c-4ca958b37852",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "content": "## Daily metrics\nEvery day 09:00 Calgary, for posts read back as live in the last 30 days. The four reading steps are disabled until a route is connected.\n\nEach must answer with any of: views, completion_pct (0-100), follows, clicks, registrations. A number that is missing stays unknown; it is never saved as 0.",
+        "width": 560,
+        "height": 260
+      }
+    },
+    {
+      "id": "023d64a6-970e-532f-9846-fbfe068b0854",
+      "name": "On schedule (Calgary time)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "217f821b-0747-5584-85eb-443f7e1d77e1",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f033f767-f985-5c5a-a1cc-8c638da49a62",
+      "name": "Export log",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" export"
+      }
+    },
+    {
+      "id": "8cd01fcd-8ef1-56be-871e-7f8efc60532e",
+      "name": "Live posts, last 30 days",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const since = Date.now() - 30 * 864e5;\nreturn JSON.parse($input.first().json.stdout).posts\n  .filter(p => p.status === 'published' && Date.parse(p.read_back_at) >= since)\n  .map(p => ({ json: { id: p.id, platform: p.platform, url: p.url } }));"
+      }
+    },
+    {
+      "id": "ddac1e9e-6b20-5e9a-88fa-5a3de5a89500",
+      "name": "Which platform?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bab11ed2-b863-586b-9c90-dbc24049f863",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "tiktok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tiktok"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "63f9e98b-b906-5ba1-8237-52baf1fe39fc",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "instagram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "06e1cf06-7236-57c7-8f7e-303a183e991b",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "facebook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "facebook"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e5166409-0274-5f9c-bde9-e8eb9f496c03",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "youtube",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "youtube"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3bad2e56-71b2-5638-a2eb-752841345563",
+      "name": "Read TikTok numbers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        -240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-tiktok-metrics-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Read only.",
+      "notesInFlow": false
+    },
+    {
+      "id": "9e3bae6e-c863-52a8-9d7b-99c3fb06546f",
+      "name": "Read Instagram numbers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        -80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-instagram-metrics-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Read only.",
+      "notesInFlow": false
+    },
+    {
+      "id": "d1d61540-dc62-55c4-bf7d-c4d314eeb6c5",
+      "name": "Read Facebook numbers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-facebook-metrics-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Read only.",
+      "notesInFlow": false
+    },
+    {
+      "id": "ec97aaaf-051d-5347-83c4-53bad72a0e4c",
+      "name": "Read YouTube numbers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-youtube-metrics-route",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Disabled. Read only.",
+      "notesInFlow": false
+    },
+    {
+      "id": "d74b2540-7915-58a5-a0e8-10fd17c7588a",
+      "name": "Keep known numbers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const id = Number($('Live posts, last 30 days').item.json.id);\nconst flags = ['views', 'completion_pct', 'follows', 'clicks', 'registrations']\n  .filter(k => typeof $json[k] === 'number' && Number.isFinite($json[k]))\n  .map(k => `--${k.replace('_', '-')} ${$json[k]}`);\nreturn { json: { known: flags.length > 0, args: `metrics ${id} ${flags.join(' ')}` } };"
+      }
+    },
+    {
+      "id": "2de83f37-e9b9-5ab1-ae55-86b0c1783546",
+      "name": "Any number known?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "454bdb02-96cd-564b-82dc-8f27c159cfaf",
+              "leftValue": "={{ $json.known }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9f07c4e7-837a-5add-9ac6-ba89c8a491a8",
+      "name": "Save numbers",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        -80
+      ],
+      "parameters": {
+        "command": "=python3 \"$STUDIO_DIR/studio/tools/post_log.py\" {{ $json.args }}"
+      }
+    },
+    {
+      "id": "942f423b-060d-5e2a-afef-e47f70ea41d7",
+      "name": "Stays unknown",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "On schedule (Calgary time)": {
+      "main": [
+        [
+          {
+            "node": "Export log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Export log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which platform?": {
+      "main": [
+        [
+          {
+            "node": "Read TikTok numbers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Instagram numbers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Facebook numbers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read YouTube numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read TikTok numbers": {
+      "main": [
+        [
+          {
+            "node": "Keep known numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Instagram numbers": {
+      "main": [
+        [
+          {
+            "node": "Keep known numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Facebook numbers": {
+      "main": [
+        [
+          {
+            "node": "Keep known numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read YouTube numbers": {
+      "main": [
+        [
+          {
+            "node": "Keep known numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export log": {
+      "main": [
+        [
+          {
+            "node": "Live posts, last 30 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live posts, last 30 days": {
+      "main": [
+        [
+          {
+            "node": "Which platform?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep known numbers": {
+      "main": [
+        [
+          {
+            "node": "Any number known?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any number known?": {
+      "main": [
+        [
+          {
+            "node": "Save numbers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stays unknown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Edmonton",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}

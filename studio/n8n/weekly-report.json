@@ -1,0 +1,200 @@
+{
+  "id": "psWeeklyReport01",
+  "name": "PlugServices - weekly report",
+  "active": false,
+  "nodes": [
+    {
+      "id": "015d0f47-3102-59ad-ba19-44d20b19a3f0",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "content": "## Weekly report\nMonday 08:00 Calgary. Writes studio/private/reports/week-<date>.md and studio/private/dashboard.json (both stay out of the public repository).\n\nA person fills in the line: One change to test next week.",
+        "width": 560,
+        "height": 260
+      }
+    },
+    {
+      "id": "bd52c09f-5c07-55c0-a493-428433b54357",
+      "name": "On schedule (Calgary time)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b22e7df8-3a15-57fd-82e3-2eefdb7436c6",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "49264a42-8ffe-5d80-937d-173946568b57",
+      "name": "Write report",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" weekly-report --out \"$STUDIO_DIR/studio/private/reports/week-$(TZ=America/Edmonton date +%F).md\""
+      }
+    },
+    {
+      "id": "5a28a0f8-c775-5d7e-8d0c-279c20d59f3e",
+      "name": "Refresh dashboard data",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" export --out \"$STUDIO_DIR/studio/private/dashboard.json\""
+      }
+    },
+    {
+      "id": "6186b8b7-b68e-551a-b93c-61ab2f93667c",
+      "name": "Read report",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "command": "python3 \"$STUDIO_DIR/studio/tools/post_log.py\" weekly-report"
+      }
+    },
+    {
+      "id": "14b833a1-c7f6-5627-93f7-ac8aaa58f77d",
+      "name": "Report text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { report: JSON.parse($input.first().json.stdout).report } }];"
+      }
+    },
+    {
+      "id": "c235f59c-faab-55af-83ee-f91fdcd9cc4d",
+      "name": "Email the report",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "set-me@example.invalid",
+        "toEmail": "set-me@example.invalid",
+        "subject": "PlugServices Originals: weekly report",
+        "emailFormat": "text",
+        "text": "={{ $json.report }}",
+        "options": {}
+      },
+      "disabled": true,
+      "notes": "Disabled. Add an SMTP credential in n8n, set both addresses, then enable."
+    }
+  ],
+  "connections": {
+    "On schedule (Calgary time)": {
+      "main": [
+        [
+          {
+            "node": "Write report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Write report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write report": {
+      "main": [
+        [
+          {
+            "node": "Refresh dashboard data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh dashboard data": {
+      "main": [
+        [
+          {
+            "node": "Read report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read report": {
+      "main": [
+        [
+          {
+            "node": "Report text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report text": {
+      "main": [
+        [
+          {
+            "node": "Email the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Edmonton",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}
