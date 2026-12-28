@@ -1,0 +1,153 @@
+/* Door page, scanner, e-Transfer reconciliation, attendee search, staff invites. */
+(function (H) {
+  'use strict';
+  var T = H.T, esc = H.esc, icon = H.icon, S = H.S, PER = 25;
+  var tierOf = function (a) { var e = H.event(a.eventId), t = e && e.tiers.filter(function (x) { return x.id === a.tierId; })[0]; return t ? H.tierName(t) : a.tierLabel || ''; };
+  var find = function (id) { return S.data.attendees.filter(function (a) { return String(a.id) === String(id); })[0]; };
+  H.search = function (q, ev, status) {
+    q = H.fold(q).trim();
+    return S.data.attendees.filter(function (a) { return (!ev || String(a.eventId) === String(ev)) && (!status || (status === 'in') === a.checkedIn) && (!q || H.fold(a.name + ' ' + a.email + ' ' + a.code).indexOf(q) > -1); });
+  };
+  function row(a, showEvent) {
+    var e = H.event(a.eventId);
+    return '<li data-att="' + esc(a.id) + '">' + H.avatar(a.name) + '<div class="t"><b>' + esc(a.name) + '</b><span class="mut sm">' + esc([tierOf(a), showEvent && e ? H.title(e) : '', '#' + a.code].filter(Boolean).join(' • ')) + '</span></div>' + (a.checkedIn ? '<span class="pill g">' + icon('check') + T('In', 'Entré') + '</span>' : '')
+      + (S.scannerOnly || !a.email ? '' : '<button class="btn" type="button" data-act="resend" data-v="' + esc(a.id) + '">' + T('Resend', 'Renvoyer') + '</button>') + '<button class="btn" type="button" data-act="checkin" data-v="' + esc(a.id) + '"' + (a.checkedIn ? ' data-undo="1">' + icon('undo') + T('Undo', 'Annuler') : '>' + T('Check In', 'Valider')) + '</button></li>';
+  }
+  function doorEvent() { var u = S.ui; return H.event(u.doorEv) || H.selected(); }
+  function guestList(ev) {
+    var u = S.ui, l = H.search(u.doorQ || '', ev.id, u.doorF), pages = Math.max(1, Math.ceil(l.length / PER)), p = u.doorP = Math.min(u.doorP || 0, pages - 1);
+    return '<p class="mut sm" role="status" style="margin:12px 0">' + T(H.num(l.length) + (l.length === 1 ? ' guest' : ' guests'), H.num(l.length) + (l.length > 1 ? ' invités' : ' invité')) + '</p>' + (l.length ? '<ul class="list">' + l.slice(p * PER, p * PER + PER).map(function (a) { return row(a); }).join('') + '</ul>' : H.empty('search', T('No match', 'Aucun résultat'), T('Check the spelling, or try the ticket number.', 'Vérifiez l’orthographe ou essayez le numéro du billet.')))
+      + (pages > 1 ? '<div class="row sp" style="margin-top:10px"><button class="btn" type="button" data-act="page" data-v="-1"' + (p ? '' : ' disabled') + '>' + T('Previous', 'Précédent') + '</button><span class="mut">' + (p + 1) + ' / ' + pages + '</span><button class="btn" type="button" data-act="page" data-v="1"' + (p < pages - 1 ? '' : ' disabled') + '>' + T('Next', 'Suivant') + '</button></div>' : '');
+  }
+  function listCard(ev) {
+    return '<section class="card"><div class="ct">' + icon('users', 'gold') + '<h2>' + T('Guest list', 'Liste d’invités') + '</h2>' + (S.scannerOnly ? '' : '<button class="link" type="button" data-act="csv">' + T('Export CSV', 'Exporter CSV') + '</button>') + '</div><div class="row wrap"><div class="srch" style="min-width:210px">' + icon('search') + '<label class="sr" for="door-q">' + T('Search guests', 'Chercher') + '</label><input id="door-q" type="search" data-in="doorq" autocomplete="off" value="' + esc(S.ui.doorQ || '') + '" placeholder="' + T('Name, email or ticket number', 'Nom, courriel ou numéro') + '"></div>' + H.seg('doorf', [['', T('All', 'Tous')], ['out', T('Not in', 'Attendus')], ['in', T('In', 'Entrés')]], S.ui.doorF || '', T('Filter', 'Filtrer')) + '</div><div id="glist">' + guestList(ev) + '</div></section>';
+  }
+  function stats(ev) {
+    var s = H.sold(ev), p = H.present(ev);
+    return '<div class="card"><div class="row sp"><b>' + esc(H.title(ev)) + '</b>' + H.sync() + '</div><div class="row sp" style="margin:12px 0 8px"><span class="big">' + H.num(p) + ' <span class="mut">/ ' + H.num(s) + '</span></span><b class="em">' + H.pct(p, s, 0) + '</b></div><div class="bar g"><i style="width:' + (s ? p / s * 100 : 0) + '%"></i></div>' + (S.mode === 'live' && H.live.pending() ? '<p class="gold sm" style="margin-top:10px">' + T(H.live.pending() + ' check-ins saved on this phone, waiting for a connection.', H.live.pending() + ' entrées enregistrées sur ce téléphone, en attente de connexion.') + '</p>' : '') + '</div>';
+  }
+  var evPick = function (ev) { return S.data.events.length > 1 ? '<div style="width:min(300px,100%)"><label class="sr" for="door-ev">' + T('Event', 'Événement') + '</label><select id="door-ev" data-in="doorev">' + H.eventOpts(ev.id) + '</select></div>' : ''; };
+  H.views.door = function () {
+    var ev = doorEvent(), h = H.head(T('Door Staff & Scanners', 'Accueil et lecteurs'), T('Scan, look up and check in guests. Staff you invite see this and nothing else.', 'Lisez, cherchez et validez les invités. Le personnel invité ne voit rien d’autre.'), ev ? evPick(ev) : '');
+    if (!ev) { return h + '<div class="card">' + H.empty('camera', T('No event yet', 'Aucun événement'), T('The scanner needs an event with tickets.', 'Le lecteur a besoin d’un événement avec billets.')) + '</div>'; }
+    return h + '<div class="two"><div class="stack" style="gap:var(--gap)">' + listCard(ev) + '</div><div class="stack" style="gap:var(--gap)">' + stats(ev) + '<button class="btn p" type="button" data-act="scan" style="min-height:54px;font-size:15px">' + icon('camera') + T('Open Mobile QR Scanner', 'Ouvrir le lecteur QR mobile') + '</button><section class="card"><div class="ct">' + icon('door', 'gold') + '<h2>' + T('Door staff', 'Personnel') + '</h2><button class="link" type="button" data-act="invite">' + T('Invite', 'Inviter') + '</button></div>' + H.teamList('door') + '</section></div></div>';
+  };
+  /* What a door volunteer sees: scan, count, list. No money, no navigation. */
+  H.views['door-scanner'] = function () {
+    var ev = doorEvent(); if (!ev) { return '<div class="card">' + H.empty('camera', T('No event assigned', 'Aucun événement attribué'), T('Ask the organizer to check your invitation.', 'Demandez à l’organisateur de vérifier votre invitation.')) + '</div>'; }
+    return '<div class="stack"><h1>' + T('Door scanner', 'Lecteur d’entrée') + '</h1>' + evPick(ev) + stats(ev) + '<button class="btn p" type="button" data-act="scan" style="min-height:64px;font-size:17px">' + icon('camera') + T('Scan Tickets', 'Lire les billets') + '</button>' + listCard(ev) + (S.mode === 'demo' ? '<a class="link" href="#overview">' + T('Leave the scanner-only preview', 'Quitter l’aperçu du mode lecteur') + '</a>' : '') + '</div>';
+  };
+  var refresh = function () { var g = H.$('#glist'); if (g) { g.innerHTML = guestList(doorEvent()); } };
+  H.inputs.doorq = function (el, e) { if (e.type === 'input') { S.ui.doorQ = el.value; S.ui.doorP = 0; refresh(); } };
+  H.inputs.doorev = function (el, e) { if (e.type === 'change') { S.ui.doorEv = el.value; S.ui.doorP = 0; H.render(); } };
+  H.act.doorf = function (b) { S.ui.doorF = b.dataset.v; S.ui.doorP = 0; H.$$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); refresh(); };
+  H.act.page = function (b) { S.ui.doorP += +b.dataset.v; refresh(); H.$('#glist').scrollIntoView({ block: 'start' }); };
+  H.act.csv = function () {
+    var ev = doorEvent(), cell = function (v) { v = String(v); if (/^[=+\-@\t\r]/.test(v)) { v = "'" + v; } return '"' + v.replace(/"/g, '""') + '"'; };   /* the quote prefix stops a guest's name running as a spreadsheet formula */
+    var t = [[T('Name', 'Nom'), T('Email', 'Courriel'), T('Tier', 'Type'), T('Ticket', 'Billet'), T('Checked in', 'Entré')]].concat(H.search('', ev.id).map(function (a) { return [a.name, a.email, tierOf(a), a.code, a.checkedIn ? T('Yes', 'Oui') : T('No', 'Non')]; })).map(function (r) { return r.map(cell).join(','); }).join('\r\n');
+    H.save((ev.slug || 'guests') + '.csv', new Blob(['\ufeff' + t], { type: 'text/csv;charset=utf-8' }), t);
+  };
+  H.act.checkin = function (b) {
+    var id = b.dataset.v, undo = !!b.dataset.undo, inDlg = b.closest('dialog');
+    H.lock(b, function () { return H.api.checkin(id, undo); }).then(function (r) { var a = find(id); H.toast(undo ? T('Check-in undone for ', 'Entrée annulée pour ') + a.name : r.already ? a.name + T(' was already checked in', ' était déjà entré') : a.name + T(' is checked in', ' est entré'), r.already); if (inDlg) { H.$('#found', inDlg).innerHTML = results(inDlg.q); } H.render(); }).catch(H.quiet);
+  };
+  H.act.resend = function (b) { var a = find(b.dataset.v); H.lock(b, function () { return H.api.resend(a); }).then(function () { H.toast(S.mode === 'demo' ? T('Sample: the ticket would be emailed to ', 'Exemple : le billet serait envoyé à ') + a.email : T('Ticket sent to ', 'Billet envoyé à ') + a.email); }).catch(H.quiet); };
+  function results(q) { var l = H.search(q); return l.length ? '<p class="mut sm" style="margin-bottom:10px">' + (l.length > 20 ? T('First 20 of ' + H.num(l.length) + ' matches', '20 premiers sur ' + H.num(l.length)) : T(l.length + ' found', l.length + ' trouvé(s)')) + '</p><ul class="list">' + l.slice(0, 20).map(function (a) { return row(a, true); }).join('') + '</ul>' : H.empty('search', T('No attendee found', 'Aucun invité trouvé'), T('Try the last name, the email, or the ticket number.', 'Essayez le nom, le courriel ou le numéro du billet.')); }
+  H.forms.find = function (f) { var i = H.$('input', f), q = i.value.trim(); if (!q) { i.focus(); return; } var d = H.modal({ title: T('Attendees matching “' + q + '”', 'Invités correspondant à « ' + q + ' »'), size: 'md', body: '<div id="found">' + results(q) + '</div>' }); d.q = q; };
+
+  /* ---------- Interac e-Transfers ---------- */
+  function confirmTransfer(b) {
+    return H.lock(b, function () { return H.api.confirmTransfer(b.dataset.v); }).then(function () {
+      var x = S.data.transfers.filter(function (t) { return t.id === b.dataset.v; })[0]; S.ui.lastConfirmed = x.id; H.paint();
+      var d = H.top(); if (d && H.$('#rq', d)) { H.$('#rq', d).innerHTML = queueAll(); H.$('#rmatch', d).innerHTML = ''; }
+      H.toast(T(x.qty + ' QR ticket' + (x.qty > 1 ? 's' : '') + ' issued to ' + x.name + '. Sample: no email was sent.', x.qty + ' billet' + (x.qty > 1 ? 's' : '') + ' QR pour ' + x.name + '. Exemple : aucun courriel envoyé.'));
+    }).catch(function (e) { if (e && e.message === 'soldout') { H.toast(T('That tier is sold out. Refund this transfer or raise the capacity first.', 'Ce type est complet. Remboursez le virement ou augmentez la capacité.'), true); } });
+  }
+  H.act.confirm = confirmTransfer;
+  H.act.showticket = function (b) { var x = S.data.transfers.filter(function (t) { return t.id === b.dataset.v; })[0], l = S.data.attendees.filter(function (a) { return x.tickets.indexOf(a.code) > -1; }); H.modal({ title: T('Issued tickets', 'Billets émis'), body: '<div class="stack">' + l.map(H.ticketCard).join('') + '</div>' }); };
+  function queueAll() { return S.data.transfers.length ? '<div class="stack">' + S.data.transfers.map(H.queueRow).join('') + '</div>' : H.empty('circlecheck', T('Queue is clear', 'File vide'), T('New e-Transfer orders appear here.', 'Les nouvelles commandes par virement apparaissent ici.')); }
+  H.act.reconcile = function () {
+    H.modal({ title: T('Reconcile Interac e-Transfers', 'Rapprocher les virements Interac'), size: 'md', body: '<div class="stack">' + H.note(T('Confirm only money you can see in the bank. A forwarded screenshot or email is not proof of payment.', 'Ne confirmez que l’argent visible à la banque. Une capture d’écran ou un courriel transféré ne prouve pas le paiement.'), '', 'shield')
+      + '<form class="stack" data-form="match">' + H.f('r-txt', T('Paste the Interac deposit notice', 'Collez l’avis de dépôt Interac'), '<textarea id="r-txt" rows="4" placeholder="' + T('John Boateng sent you $120.00 (CAD)… Reference number: CAx7Rb92Q', 'John Boateng vous a envoyé 120,00 $ (CAD)… Numéro de référence : CAx7Rb92Q') + '"></textarea>', T('We read the amount, sender and reference, then find the order.', 'Nous lisons le montant, l’expéditeur et la référence, puis trouvons la commande.')) + '<button class="btn">' + icon('search') + T('Find the Order', 'Trouver la commande') + '</button></form><div id="rmatch" role="status"></div><h3>' + T('All transfers', 'Tous les virements') + '</h3><div id="rq">' + queueAll() + '</div></div>' });
+  };
+  H.forms.match = function (f) {
+    var p = H.parseInterac(H.$('#r-txt').value), m = H.matchTransfer(p, S.data.transfers), o = H.$('#rmatch');
+    var read = [p.from, p.amount !== null ? H.money(p.amount) : '', p.ref].filter(Boolean).map(esc).join(' • ');
+    if (!m) { o.innerHTML = H.note((read ? T('Read: ', 'Lu : ') + read + '. ' : '') + T('No pending order matches. Do not issue a ticket; ask the sender for the order number.', 'Aucune commande en attente ne correspond. N’émettez pas de billet ; demandez le numéro de commande.'), 'r'); }
+    else if (!m.exact) { o.innerHTML = H.note(T('The reference matches ' + esc(m.row.name) + ', but the amount does not: received ' + (p.amount === null ? '?' : H.money(p.amount)) + ', expected ' + H.money(m.row.amount) + '. Resolve that first.', 'La référence correspond à ' + esc(m.row.name) + ', mais pas le montant : reçu ' + (p.amount === null ? '?' : H.money(p.amount)) + ', attendu ' + H.money(m.row.amount) + '. Réglez cela d’abord.'), 'r'); }
+    else { o.innerHTML = '<div class="stack">' + H.note(T('Match found: ', 'Correspondance : ') + read, 'g', 'circlecheck') + H.queueRow(m.row) + '</div>'; }
+  };
+
+  /* ---------- invite ---------- */
+  H.act.invite = function (b) {
+    var role = b.dataset.role || 'door';
+    H.modal({ title: role === 'door' ? T('Invite Door Staff', 'Inviter le personnel') : T('Invite Member', 'Inviter un membre'), body: '<form class="stack" data-form="invite" id="inv" novalidate>' + H.f('inv-e', T('Their email', 'Son courriel'), '<input id="inv-e" type="email" autocomplete="off" autofocus>') + H.f('inv-r', T('Access', 'Accès'), '<select id="inv-r">' + H.opts([['door', H.roleName('door')], ['manager', H.roleName('manager')]], role) + '</select>') + H.note(T('Door staff can scan tickets and see the guest list. They never see revenue, payouts or settings. The link works for 7 days.', 'Le personnel lit les billets et voit la liste d’invités, jamais les revenus, versements ou réglages. Le lien est valide 7 jours.'), 'g', 'shield') + '</form><div id="inv-out"></div>', foot: '<button class="btn" type="button" data-act="close">' + T('Cancel', 'Annuler') + '</button><button class="btn p" form="inv">' + T('Send Invitation', 'Envoyer l’invitation') + '</button>' });
+  };
+  H.forms.invite = function (f) {
+    var e = H.$('#inv-e').value.trim(), r = H.$('#inv-r').value, d = f.closest('dialog');
+    if (!H.err('inv-e', H.isEmail(e) ? '' : T('Enter a valid email.', 'Entrez un courriel valide.'))) { H.$('#inv-e').focus(); return; }
+    H.lock(H.$('.df .p', d), function () { return H.api.invite(e, r); }).then(function (res) {
+      H.render();
+      if (S.mode === 'live') { d.close(); H.toast(T('Invitation sent to ', 'Invitation envoyée à ') + e); return; }
+      f.hidden = true; H.$('.df', d).innerHTML = '<button class="btn p" type="button" data-act="close">' + T('Done', 'Terminé') + '</button>';
+      H.$('#inv-out').innerHTML = '<div class="stack">' + H.note(T('Sample: ', 'Exemple : ') + esc(e) + T(' would get this by email.', ' recevrait ceci par courriel.'), 'g', 'mail') + (r === 'door' ? '<a class="btn" href="#door-scanner" data-act="tryscan">' + icon('eye') + T('See What Door Staff See', 'Voir ce que voit le personnel') + '</a>' : '') + '</div>';
+    }).catch(function (x) { if (x && x.message === 'exists') { H.err('inv-e', T('This person is already on your team.', 'Cette personne fait déjà partie de l’équipe.')); } });
+  };
+  H.act.tryscan = function (b) { H.act.close(b); location.hash = 'door-scanner'; };
+
+  /* ---------- scanner ---------- */
+  var audio = null;
+  function buzz(kind) {
+    try { if (navigator.vibrate) { navigator.vibrate(kind === 'ok' ? 80 : kind === 'used' ? [90, 70, 90] : [260, 90, 260]); } } catch (e) {}
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = kind === 'ok' ? 990 : kind === 'used' ? 440 : 190; g.gain.setValueAtTime(.16, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .28); o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + .3); } catch (e) {}
+  }
+  H.act.scan = function () {
+    var ev = doorEvent(); if (!ev) { H.toast(T('Create an event first.', 'Créez d’abord un événement.'), true); return; }
+    var st = { ev: ev, stream: null, on: true, last: '', lastAt: 0, hold: false };
+    var d = H.modal({ title: T('Scanner', 'Lecteur'), size: 'scan', sticky: true, onClose: function () { st.on = false; if (st.stream) { st.stream.getTracks().forEach(function (t) { t.stop(); }); } H.render(); },
+      raw: '<div class="view" id="s-view"><div class="empty" id="s-msg">' + icon('camera') + '<b>' + T('Camera is off', 'Caméra éteinte') + '</b><button class="btn p" type="button" data-act="cam">' + T('Start Camera', 'Démarrer la caméra') + '</button></div><button class="res" id="s-res" type="button" data-act="snext" hidden></button></div><div class="ctl"><div class="row sp"><b>' + esc(H.title(ev)) + '</b><span id="s-n" class="em"></span></div><form class="row" data-form="code"><label class="sr" for="s-code">' + T('Ticket number', 'Numéro du billet') + '</label><input id="s-code" autocomplete="off" inputmode="text" placeholder="' + T('Or type the ticket number', 'Ou tapez le numéro du billet') + '"><button class="btn">' + T('Check', 'Vérifier') + '</button></form><div class="row wrap"><label class="btn" for="s-file">' + icon('image') + T('Scan a Photo', 'Lire une photo') + '</label><input id="s-file" type="file" accept="image/*" class="sr" data-in="sfile">' + (S.mode === 'demo' ? '<button class="btn" type="button" data-act="sim" data-v="ok">' + T('Try valid', 'Essai valide') + '</button><button class="btn" type="button" data-act="sim" data-v="used">' + T('Try used', 'Essai utilisé') + '</button><button class="btn" type="button" data-act="sim" data-v="bad">' + T('Try fake', 'Essai faux') + '</button>' : '') + '</div><ul class="log" id="s-log" aria-label="' + T('Recent scans', 'Lectures récentes') + '"></ul></div>' });
+    d.st = st; count(d); if (!H.framed) { H.act.cam(); }
+  };
+  function count(d) { H.$('#s-n', d).textContent = H.num(H.present(d.st.ev)) + ' / ' + H.num(H.sold(d.st.ev)) + ' ' + T('in', 'entrés'); }
+  H.act.cam = function () {
+    var d = H.$('dialog.scan'), st = d.st, off = function (why) { if (!st.on) { return; } H.$('#s-msg').innerHTML = icon('camera') + '<b>' + why + '</b><span>' + T('You can still type a ticket number or scan a photo.', 'Vous pouvez taper un numéro ou lire une photo.') + '</span><button class="btn" type="button" data-act="cam">' + T('Try Again', 'Réessayer') + '</button>'; };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { off(T('No camera in this browser', 'Pas de caméra dans ce navigateur')); return; }
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } }).then(function (s) {
+      if (!st.on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      st.stream = s; H.$('#s-msg').outerHTML = '<video id="s-vid" playsinline muted></video><div class="aim"></div>'; var v = H.$('#s-vid'); v.srcObject = s; v.play();
+      H.reader().then(function (read) { (function loop() { if (!st.on) { return; } var next = function () { setTimeout(loop, 130); }; if (st.hold || v.readyState < 2) { next(); return; } read(v, v.videoWidth, v.videoHeight).then(function (t) { if (t) { scanned(d, t); } }).then(next, next); })(); });
+    }).catch(function (e) { off(H.framed ? T('The preview cannot use the camera', 'L’aperçu ne peut pas utiliser la caméra') : e && e.name === 'NotAllowedError' ? T('Camera permission was refused. Allow it in your browser settings.', 'L’accès à la caméra a été refusé. Autorisez-le dans les réglages.') : T('The camera did not start', 'La caméra n’a pas démarré')); });
+  };
+  /* Native detector on Android/Chrome; jsQR everywhere else, which is what makes iPhone Safari work. */
+  H.reader = function () {
+    var js = function () { return H.script('vendor/jsQR.js', 'jsQR').then(function () { var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); return function (src, w, h) { var k = Math.min(1, 900 / Math.max(w, h)); c.width = w * k; c.height = h * k; x.drawImage(src, 0, 0, c.width, c.height); var im = x.getImageData(0, 0, c.width, c.height), r = window.jsQR(im.data, c.width, c.height); return Promise.resolve(r ? r.data : ''); }; }); };
+    if (!('BarcodeDetector' in window)) { return js(); }
+    return window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f.indexOf('qr_code') < 0) { return js(); } var b = new window.BarcodeDetector({ formats: ['qr_code'] }); return function (src) { return b.detect(src).then(function (r) { return r.length ? r[0].rawValue : ''; }); }; }).catch(js);
+  };
+  H.script = function (src, name) { return window[name] ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('network')); }; document.head.appendChild(s); }); };
+  function scanned(d, raw) { var c = H.parseTicket(raw), st = d.st, now = Date.now(); if (c === st.last && now - st.lastAt < 3000) { return; } st.last = c; st.lastAt = now; return verify(d, c); }
+  function verify(d, code) {
+    var st = d.st, l = S.data.attendees.filter(function (a) { return a.code === code || String(a.id) === code; }), a = l[0];
+    st.hold = true;
+    if (!code || !a) { show(d, 'bad', T('Not valid', 'Non valide'), T('This code is not one of your tickets. Do not admit.', 'Ce code ne correspond à aucun billet. Ne pas laisser entrer.'), code); return Promise.resolve(); }
+    if (String(a.eventId) !== String(st.ev.id)) { var o = H.event(a.eventId); show(d, 'bad', T('Wrong event', 'Mauvais événement'), T('This ticket is for ', 'Ce billet est pour ') + (o ? H.title(o) : '—'), a.name); return Promise.resolve(); }
+    return H.api.checkin(a.id).then(function (r) {
+      if (r.already) { var t = r.at ? new Date(r.at) : null; show(d, 'used', T('Already used', 'Déjà utilisé'), a.name + (t && !isNaN(t) ? T(' entered at ', ' est entré à ') + t.toLocaleTimeString(H.loc(), { hour: 'numeric', minute: '2-digit' }) : ''), a.name); }
+      else { show(d, 'ok', T('Welcome', 'Bienvenue'), a.name + ' • ' + tierOf(a) + (r.offline ? ' • ' + T('saved offline', 'enregistré hors ligne') : ''), a.name); }
+    }, function (e) { show(d, 'bad', T('Could not verify', 'Vérification impossible'), e.message === 'network' ? T('No connection.', 'Pas de connexion.') : e.message, a.name); });
+  }
+  function show(d, kind, big, small, who) {
+    var r = H.$('#s-res', d), st = d.st; if (!r) { return; }
+    r.className = 'res ' + kind; r.innerHTML = icon(kind === 'ok' ? 'check' : kind === 'used' ? 'alert' : 'x') + '<b role="alert">' + big + '</b><span>' + esc(small) + '</span><span class="sm">' + T('Tap for next', 'Touchez pour continuer') + '</span>'; r.hidden = false; buzz(kind); count(d);
+    var li = document.createElement('li'); li.innerHTML = icon(kind === 'ok' ? 'check' : kind === 'used' ? 'alert' : 'x', kind === 'ok' ? 'em' : kind === 'used' ? 'gold' : 'red') + '<span>' + esc((who || '—') + ' — ' + big) + '</span>'; H.$('#s-log', d).prepend(li);
+    clearTimeout(st.t); if (kind === 'ok') { st.t = setTimeout(function () { H.act.snext(r); }, 1800); }   /* only a valid ticket clears itself; staff must dismiss a refusal */
+  }
+  H.act.snext = function (b) { var d = b.closest('dialog'); b.hidden = true; if (d) { d.st.hold = false; d.st.lastAt = Date.now(); } };
+  H.forms.code = function (f) { var i = H.$('input', f), v = i.value; if (v.trim()) { i.value = ''; verify(f.closest('dialog'), H.parseTicket(v)); } };
+  H.act.sim = function (b) { var d = b.closest('dialog'), l = S.data.attendees.filter(function (a) { return String(a.eventId) === String(d.st.ev.id) && a.checkedIn === (b.dataset.v === 'used'); })[0]; verify(d, b.dataset.v === 'bad' ? '00000000' : l ? l.code : ''); };
+  H.inputs.sfile = function (el, e) {
+    if (e.type !== 'change' || !el.files[0]) { return; } var d = el.closest('dialog'), im = new Image(), u = URL.createObjectURL(el.files[0]); el.value = '';
+    im.onload = function () { H.reader().then(function (read) { return read(im, im.naturalWidth, im.naturalHeight); }).then(function (t) { if (t) { return verify(d, H.parseTicket(t)); } H.toast(T('No QR code found in that photo.', 'Aucun code QR dans cette photo.'), true); }).catch(H.fail).then(function () { URL.revokeObjectURL(u); }); };
+    im.onerror = function () { H.toast(T('That file is not an image.', 'Ce fichier n’est pas une image.'), true); }; im.src = u;
+  };
+})(window.Hub);
