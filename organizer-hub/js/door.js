@@ -10,7 +10,7 @@
   };
   function row(a, showEvent) {
     var e = H.event(a.eventId);
-    return '<li data-att="' + esc(a.id) + '">' + H.avatar(a.name) + '<div class="t"><b>' + esc(a.name) + '</b><span class="mut sm">' + esc([tierOf(a), showEvent && e ? H.title(e) : '', '#' + a.code].filter(Boolean).join(' • ')) + '</span></div>' + (a.checkedIn ? '<span class="pill g">' + icon('check') + T('In', 'Entré') + '</span>' : '')
+    return '<li data-att="' + esc(a.id) + '">' + H.avatar(a.name) + '<div class="t"><b>' + esc(a.name) + '</b><span class="mut sm">' + esc([tierOf(a), showEvent && e ? H.title(e) : '', '#' + a.code, a.seats > 1 ? T('admits ' + a.seats, a.seats + ' places') : '', a.phone || ''].filter(Boolean).join(' • ')) + '</span></div>' + (S.data.pm && S.data.pm[a.email.toLowerCase()] && !S.scannerOnly ? '<span class="pill">' + (S.data.pm[a.email.toLowerCase()] === 'e' ? T('e-Transfer', 'Virement') : T('Card', 'Carte')) + '</span>' : '') + (a.checkedIn ? '<span class="pill g">' + icon('check') + T('In', 'Entré') + '</span>' : '')
       + (S.scannerOnly || !a.email ? '' : '<button class="btn" type="button" data-act="resend" data-v="' + esc(a.id) + '">' + T('Resend', 'Renvoyer') + '</button>') + '<button class="btn" type="button" data-act="checkin" data-v="' + esc(a.id) + '"' + (a.checkedIn ? ' data-undo="1">' + icon('undo') + T('Undo', 'Annuler') : '>' + T('Check In', 'Valider')) + '</button></li>';
   }
   function doorEvent() { var u = S.ui; return H.event(u.doorEv) || H.selected(); }
@@ -43,9 +43,7 @@
   H.act.doorf = function (b) { S.ui.doorF = b.dataset.v; S.ui.doorP = 0; H.$$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); refresh(); };
   H.act.page = function (b) { S.ui.doorP += +b.dataset.v; refresh(); H.$('#glist').scrollIntoView({ block: 'start' }); };
   H.act.csv = function () {
-    var ev = doorEvent(), cell = function (v) { v = String(v); if (/^[=+\-@\t\r]/.test(v)) { v = "'" + v; } return '"' + v.replace(/"/g, '""') + '"'; };   /* the quote prefix stops a guest's name running as a spreadsheet formula */
-    var t = [[T('Name', 'Nom'), T('Email', 'Courriel'), T('Tier', 'Type'), T('Ticket', 'Billet'), T('Checked in', 'Entré')]].concat(H.search('', ev.id).map(function (a) { return [a.name, a.email, tierOf(a), a.code, a.checkedIn ? T('Yes', 'Oui') : T('No', 'Non')]; })).map(function (r) { return r.map(cell).join(','); }).join('\r\n');
-    H.save((ev.slug || 'guests') + '.csv', new Blob(['\ufeff' + t], { type: 'text/csv;charset=utf-8' }), t);
+    var ev = doorEvent(); H.saveCsv('plugservices-guest-list', [[T('Guest name', 'Nom'), T('Ticket #', 'N° de billet'), T('Email', 'Courriel'), T('Phone', 'Téléphone'), T('Ticket type', 'Type'), T('Event', 'Événement'), T('Checked in', 'Entré')]].concat(H.search('', ev.id).map(function (a) { return [a.name, a.code, a.email, a.phone || '', tierOf(a), H.title(ev), a.checkedIn ? T('YES', 'OUI') : T('no', 'non')]; })));
   };
   H.act.checkin = function (b) {
     var id = b.dataset.v, undo = !!b.dataset.undo, inDlg = b.closest('dialog');
@@ -101,12 +99,12 @@
     try { if (navigator.vibrate) { navigator.vibrate(kind === 'ok' ? 80 : kind === 'used' ? [90, 70, 90] : [260, 90, 260]); } } catch (e) {}
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = kind === 'ok' ? 990 : kind === 'used' ? 440 : 190; g.gain.setValueAtTime(.16, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .28); o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + .3); } catch (e) {}
   }
-  H.act.scan = function () {
+  H.act.scan = function (b, e, quiet) {
     var ev = doorEvent(); if (!ev) { H.toast(T('Create an event first.', 'Créez d’abord un événement.'), true); return; }
     var st = { ev: ev, stream: null, on: true, last: '', lastAt: 0, hold: false };
-    var d = H.modal({ title: T('Scanner', 'Lecteur'), size: 'scan', sticky: true, onClose: function () { st.on = false; if (st.stream) { st.stream.getTracks().forEach(function (t) { t.stop(); }); } H.render(); },
+    var d = H.modal({ title: T('Scanner', 'Lecteur'), size: 'scan', sticky: true, onClose: function () { st.on = false; if (st.wake) { st.wake.release().catch(H.quiet); } if (st.stream) { st.stream.getTracks().forEach(function (t) { t.stop(); }); } H.render(); },
       raw: '<div class="view" id="s-view"><div class="empty" id="s-msg">' + icon('camera') + '<b>' + T('Camera is off', 'Caméra éteinte') + '</b><button class="btn p" type="button" data-act="cam">' + T('Start Camera', 'Démarrer la caméra') + '</button></div><button class="res" id="s-res" type="button" data-act="snext" hidden></button></div><div class="ctl"><div class="row sp"><b>' + esc(H.title(ev)) + '</b><span id="s-n" class="em"></span></div><form class="row" data-form="code"><label class="sr" for="s-code">' + T('Ticket number', 'Numéro du billet') + '</label><input id="s-code" autocomplete="off" inputmode="text" placeholder="' + T('Or type the ticket number', 'Ou tapez le numéro du billet') + '"><button class="btn">' + T('Check', 'Vérifier') + '</button></form><div class="row wrap"><label class="btn" for="s-file">' + icon('image') + T('Scan a Photo', 'Lire une photo') + '</label><input id="s-file" type="file" accept="image/*" class="sr" data-in="sfile">' + (S.mode === 'demo' ? '<button class="btn" type="button" data-act="sim" data-v="ok">' + T('Try valid', 'Essai valide') + '</button><button class="btn" type="button" data-act="sim" data-v="used">' + T('Try used', 'Essai utilisé') + '</button><button class="btn" type="button" data-act="sim" data-v="bad">' + T('Try fake', 'Essai faux') + '</button>' : '') + '</div><ul class="log" id="s-log" aria-label="' + T('Recent scans', 'Lectures récentes') + '"></ul></div>' });
-    d.st = st; count(d); if (!H.framed) { H.act.cam(); }
+    d.st = st; count(d); if (!H.framed && !quiet) { H.act.cam(); } if (navigator.wakeLock) { navigator.wakeLock.request('screen').then(function (w) { if (st.on) { st.wake = w; } else { w.release(); } }).catch(H.quiet); }
   };
   function count(d) { H.$('#s-n', d).textContent = H.num(H.present(d.st.ev)) + ' / ' + H.num(H.sold(d.st.ev)) + ' ' + T('in', 'entrés'); }
   H.act.cam = function () {
@@ -120,24 +118,31 @@
   };
   /* Native detector on Android/Chrome; jsQR everywhere else, which is what makes iPhone Safari work. */
   H.reader = function () {
-    var js = function () { return H.script('vendor/jsQR.js', 'jsQR').then(function () { var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); return function (src, w, h) { var k = Math.min(1, 900 / Math.max(w, h)); c.width = w * k; c.height = h * k; x.drawImage(src, 0, 0, c.width, c.height); var im = x.getImageData(0, 0, c.width, c.height), r = window.jsQR(im.data, c.width, c.height); return Promise.resolve(r ? r.data : ''); }; }); };
+    var js = function () { return H.script(H.jsqr || 'vendor/jsQR.js', 'jsQR').then(function () { var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); return function (src, w, h) { var k = Math.min(1, 900 / Math.max(w, h)); c.width = w * k; c.height = h * k; x.drawImage(src, 0, 0, c.width, c.height); var im = x.getImageData(0, 0, c.width, c.height), r = window.jsQR(im.data, c.width, c.height); return Promise.resolve(r ? r.data : ''); }; }); };
     if (!('BarcodeDetector' in window)) { return js(); }
     return window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f.indexOf('qr_code') < 0) { return js(); } var b = new window.BarcodeDetector({ formats: ['qr_code'] }); return function (src) { return b.detect(src).then(function (r) { return r.length ? r[0].rawValue : ''; }); }; }).catch(js);
   };
   H.script = function (src, name) { return window[name] ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('network')); }; document.head.appendChild(s); }); };
+  /* Someone scanned a ticket with a phone's own camera: the link lands here. */
+  H.checkCode = function (code) {
+    var by = function (k) { return S.data.attendees.filter(function (x) { return String(x[k]).toLowerCase() === code.toLowerCase(); })[0]; }, a = by('code') || by('id'); if (a) { S.ui.doorEv = a.eventId; }
+    H.act.scan(null, null, true); var d = H.$('dialog.scan'); if (d) { verify(d, code); }
+  };
   function scanned(d, raw) { var c = H.parseTicket(raw), st = d.st, now = Date.now(); if (c === st.last && now - st.lastAt < 3000) { return; } st.last = c; st.lastAt = now; return verify(d, c); }
-  function verify(d, code) {
-    var st = d.st, l = S.data.attendees.filter(function (a) { return a.code === code || String(a.id) === code; }), a = l[0];
+  function verify(d, code, again) {
+    var st = d.st, by = function (k) { return S.data.attendees.filter(function (a) { return String(a[k]).toLowerCase() === String(code).toLowerCase(); }); }, a = by('code')[0] || by('id')[0];   /* the ticket number wins over an internal id that happens to match */
     st.hold = true;
+    /* Sold after this phone loaded its list: read the list again once before turning anyone away. */
+    if (code && !a && S.mode === 'live' && !again && navigator.onLine) { show(d, 'wait', T('Checking…', 'Vérification…'), T('Looking for a new ticket', 'Recherche d’un nouveau billet'), ''); return H.live.refresh().catch(H.quiet).then(function () { st.ev = H.event(st.ev.id) || st.ev; return verify(d, code, true); }); }
     if (!code || !a) { show(d, 'bad', T('Not valid', 'Non valide'), T('This code is not one of your tickets. Do not admit.', 'Ce code ne correspond à aucun billet. Ne pas laisser entrer.'), code); return Promise.resolve(); }
     if (String(a.eventId) !== String(st.ev.id)) { var o = H.event(a.eventId); show(d, 'bad', T('Wrong event', 'Mauvais événement'), T('This ticket is for ', 'Ce billet est pour ') + (o ? H.title(o) : '—'), a.name); return Promise.resolve(); }
     return H.api.checkin(a.id).then(function (r) {
       if (r.already) { var t = r.at ? new Date(r.at) : null; show(d, 'used', T('Already used', 'Déjà utilisé'), a.name + (t && !isNaN(t) ? T(' entered at ', ' est entré à ') + t.toLocaleTimeString(H.loc(), { hour: 'numeric', minute: '2-digit' }) : ''), a.name); }
-      else { show(d, 'ok', T('Welcome', 'Bienvenue'), a.name + ' • ' + tierOf(a) + (r.offline ? ' • ' + T('saved offline', 'enregistré hors ligne') : ''), a.name); }
-    }, function (e) { show(d, 'bad', T('Could not verify', 'Vérification impossible'), e.message === 'network' ? T('No connection.', 'Pas de connexion.') : e.message, a.name); });
+      else { show(d, 'ok', T('Welcome', 'Bienvenue'), a.name + ' • ' + tierOf(a) + (a.seats > 1 ? ' • ' + T('admits ' + a.seats, a.seats + ' personnes') : '') + (r.offline ? ' • ' + T('saved offline', 'enregistré hors ligne') : ''), a.name); }
+    }, function (e) { show(d, 'bad', T('Could not verify', 'Vérification impossible'), H.why(e), a.name); });
   }
   function show(d, kind, big, small, who) {
-    var r = H.$('#s-res', d), st = d.st; if (!r) { return; }
+    var r = H.$('#s-res', d), st = d.st; if (!r) { return; } if (kind === 'wait') { r.className = 'res wait'; r.innerHTML = '<b role="status">' + big + '</b><span>' + esc(small) + '</span>'; r.hidden = false; return; }
     r.className = 'res ' + kind; r.innerHTML = icon(kind === 'ok' ? 'check' : kind === 'used' ? 'alert' : 'x') + '<b role="alert">' + big + '</b><span>' + esc(small) + '</span><span class="sm">' + T('Tap for next', 'Touchez pour continuer') + '</span>'; r.hidden = false; buzz(kind); count(d);
     var li = document.createElement('li'); li.innerHTML = icon(kind === 'ok' ? 'check' : kind === 'used' ? 'alert' : 'x', kind === 'ok' ? 'em' : kind === 'used' ? 'gold' : 'red') + '<span>' + esc((who || '—') + ' — ' + big) + '</span>'; H.$('#s-log', d).prepend(li);
     clearTimeout(st.t); if (kind === 'ok') { st.t = setTimeout(function () { H.act.snext(r); }, 1800); }   /* only a valid ticket clears itself; staff must dismiss a refusal */

@@ -12,13 +12,15 @@ window.Hub = window.Hub || {};
 
   /* ---------- state ---------- */
   var q = new URLSearchParams(location.search);
-  var onSite = /^(www\.)?plugservices\.ca$/.test(location.hostname);
+  var onSite = /^((www|organizer)\.)?plugservices\.ca$/.test(location.hostname);
+  /* 'plang' is the language choice the whole site already shares; it is stored as a bare word, not JSON. */
+  function siteLang() { try { var l = localStorage.getItem('plang'); return l === 'fr' || l === 'en' ? l : ''; } catch (e) { return ''; } }
   H.S = {
-    /* Live only on the real site: the API accepts no other origin. ?demo=1 forces the sample data. */
-    mode: onSite && q.get('demo') !== '1' ? 'live' : 'demo',
+    /* Live only on the real site: the API accepts only plugservices.ca, www, organizer and guest. */
+    mode: onSite ? 'live' : 'demo',
     status: 'loading', error: '',
     lang: q.get('lang') === 'fr' || q.get('lang') === 'en' ? q.get('lang')
-      : H.disk.get('plughub.lang', /^fr/i.test(navigator.language || '') ? 'fr' : 'en'),
+      : siteLang() || (/^fr/i.test(navigator.language || '') ? 'fr' : 'en'),
     view: 'overview', scannerOnly: false,
     data: null, eventId: null, ui: {}
   };
@@ -28,7 +30,7 @@ window.Hub = window.Hub || {};
   H.T = function (en, fr) { return H.S.lang === 'fr' ? fr : en; };
   H.setLang = function (l) {
     H.S.lang = l === 'fr' ? 'fr' : 'en';
-    H.disk.set('plughub.lang', H.S.lang);
+    try { localStorage.setItem('plang', H.S.lang); } catch (e) {}
     document.documentElement.lang = H.S.lang === 'fr' ? 'fr-CA' : 'en-CA';
   };
 
@@ -36,8 +38,8 @@ window.Hub = window.Hub || {};
   function loc() { return H.S.lang === 'fr' ? 'fr-CA' : 'en-CA'; }
   H.loc = loc;
   H.num = function (n) { return new Intl.NumberFormat(loc()).format(n || 0); };
-  H.money = function (n, cents) {
-    return new Intl.NumberFormat(loc(), { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol',
+  H.money = function (n, cents, code) {
+    return new Intl.NumberFormat(loc(), { style: 'currency', currency: /^[A-Z]{3}$/.test(code || '') ? code : H.S.data && H.S.data.currency || 'CAD', currencyDisplay: 'narrowSymbol',
       minimumFractionDigits: cents === 0 ? 0 : 2, maximumFractionDigits: cents === 0 ? 0 : 2 }).format(n || 0);
   };
   H.compact = function (n) {
@@ -50,6 +52,7 @@ window.Hub = window.Hub || {};
     var f = Math.pow(10, d), v = Math.floor((a / b) * 100 * f + 1e-9) / f;
     return new Intl.NumberFormat(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v) + (H.S.lang === 'fr' ? '\u00a0%' : '%');
   };
+  H.pc = function () { return H.S.lang === 'fr' ? ' %' : '%'; };
   H.decimal = function (n, d) { return new Intl.NumberFormat(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(n); };
 
   /* Calendar days are handled as local Y-M-D strings; new Date('2026-01-02') would shift a day in Alberta. */
@@ -96,6 +99,7 @@ window.Hub = window.Hub || {};
     circlecheck: '<path d="M20.500 11a8.700 8.700 0 1 1-4.300-6.500M8.500 11.500l3 3 9-9.500"/>',
     camera: '<path d="M4 7.500h3.200L9 5h6l1.800 2.500H20A1.500 1.500 0 0 1 21.500 9v9a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 18V9A1.500 1.500 0 0 1 4 7.500z"/><circle cx="12" cy="13" r="3.600"/>',
     door: '<path d="M3 21h18M6 21V4.500A1.500 1.500 0 0 1 7.500 3H16a1.500 1.500 0 0 1 1.500 1.500V21M10.500 21V6L6 4.200"/><path d="M13.500 12v1.500"/>',
+    message: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.500h8M8 13h5"/>', star: '<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.800v3M12 18.200v3M2.800 12h3M18.200 12h3M5.500 5.500l2.100 2.100M16.400 16.400l2.100 2.100M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100"/>', dots: '<path d="M5 12h.010M12 12h.010M19 12h.010" stroke-width="3"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.300 2"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m16.500 16.500 4 4"/>',
     link: '<path d="M10 14a4.500 4.500 0 0 0 6.500.300l3-3A4.500 4.500 0 0 0 13 5l-1.200 1.200M14 10a4.500 4.500 0 0 0-6.500-.300l-3 3A4.500 4.500 0 0 0 11 19l1.200-1.200"/>',
     flyer: '<rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><circle cx="12" cy="12" r="4"/><path d="M17 7v.010"/>',
@@ -109,7 +113,7 @@ window.Hub = window.Hub || {};
     ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', pin: '<path d="M12 21s7-6 7-11.500a7 7 0 0 0-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'
   };
   H.icon = function (n, c) { return '<svg class="i ' + (c || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>'; };
-  H.logo = '<svg class="logo" viewBox="0 0 32 40" aria-hidden="true"><path d="M9 1.500v9M23 1.500v9" stroke="#E5B84B" stroke-width="4" stroke-linecap="round"/><path d="M3 10h26v8a11 11 0 0 1-9 10.800V38h-8v-9.200A11 11 0 0 1 3 18z" fill="#E5B84B"/><path d="m17.800 11.500-7 9h4.400l-1.500 6.300 7.500-9.300h-4.500z" fill="#0B0D12"/></svg>';
+  H.logo = '<img class="logo" src="assets/logo.jpg" width="40" height="40" alt="">';
   H.initials = function (n) { return String(n || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); };
   H.avatar = function (n, c) {
     var h = 0; String(n).split('').forEach(function (x) { h = (h * 31 + x.charCodeAt(0)) % 5; });
@@ -129,7 +133,7 @@ window.Hub = window.Hub || {};
   H.parseTicket = function (raw) {
     var s = String(raw || '').trim();
     if (/^https?:\/\//i.test(s)) { try { s = new URL(s).searchParams.get('checkin') || ''; } catch (e) { s = ''; } }
-    return s.replace(/\s+/g, '');
+    return s.replace(/^PLUGSVC:/i, '').replace(/\s+/g, '');
   };
 
   /* ---------- derived figures: one definition each, used by every screen ---------- */
