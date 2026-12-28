@@ -27,11 +27,11 @@
       H.start();
     }).catch(H.quiet);
   };
-  H.forget = function () { try { ['porg', 'plug_org_seen'].forEach(function (k) { localStorage.removeItem(k); }); sessionStorage.removeItem('plug_act_as'); } catch (e) {} H.disk.del('plughub.wizard'); };
+  H.forget = function () { try { ['porg', 'plug_org_seen'].forEach(function (k) { localStorage.removeItem(k); }); sessionStorage.removeItem('plug_act_as'); sessionStorage.removeItem('plughub.unsent'); } catch (e) {} H.disk.del('plughub.wizard'); };
   H.act.logout = function (b) {
     if (S.mode === 'demo') { H.toast(T('This is a preview, so there is nobody to sign out.', 'Ceci est un aperçu : personne à déconnecter.')); return; }
     /* Check-ins still on this phone belong to a real door: do not lose them silently. */
-    if (H.live.pending() && !b.dataset.sure) { b.dataset.sure = 1; H.toast(H.many(H.live.pending(), 'check-in not sent yet.', 'check-ins not sent yet.', 'entrée pas encore envoyée.', 'entrées pas encore envoyées.') + ' ' + T('Get back online first, or press Sign Out again to sign out anyway.', 'Rétablissez d’abord la connexion Internet, ou appuyez encore sur Se déconnecter pour quitter quand même.'), true); return; }
+    if (H.live.pending() && !H.armed(b)) { if (b.dataset.sure) { return; } b.dataset.sure = Date.now(); H.toast(H.many(H.live.pending(), 'check-in not sent yet.', 'check-ins not sent yet.', 'entrée pas encore envoyée.', 'entrées pas encore envoyées.') + ' ' + T('Get back online first, or press Sign Out again to sign out anyway.', 'Rétablissez d’abord la connexion Internet, ou appuyez encore sur Se déconnecter pour quitter quand même.'), true); return; }
     H.lock(b, function () { return H.live.req('/portal/logout', {}); }).then(function () { H.forget(); location.replace(location.pathname); }).catch(H.quiet);
   };
 

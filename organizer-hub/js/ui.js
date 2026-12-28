@@ -32,12 +32,12 @@
 
   /* ---------- dialogs: native <dialog>, so focus stays in and Esc works ---------- */
   H.modal = function (o) {
-    var d = document.createElement('dialog'), from = document.activeElement;
+    var d = document.createElement('dialog'), from = document.activeElement, key = H.lastAct;   /* a button that was locked while loading is no longer focused: remember it by name */
     d.className = o.size || ''; d.setAttribute('aria-labelledby', 'dlg-' + (H.modal.n = (H.modal.n || 0) + 1));
     d.innerHTML = '<div class="dh"><h2 id="dlg-' + H.modal.n + '" tabindex="-1">' + esc(o.title) + '</h2><button class="ib" type="button" data-act="close" aria-label="' + T('Close', 'Fermer') + '">' + icon('x') + '</button></div>'
       + (o.raw || '<div class="db">' + (o.body || '') + '</div>' + (o.foot ? '<div class="df">' + o.foot + '</div>' : ''));
     d.hub = o;
-    d.addEventListener('close', function () { if (box.parentNode === d) { document.body.appendChild(box); } d.remove(); if (o.onClose) { o.onClose(); } if (from && from.isConnected) { from.focus(); } });
+    d.addEventListener('close', function () { if (box.parentNode === d) { document.body.appendChild(box); } d.remove(); if (o.onClose) { o.onClose(); } if (H.top()) { return; } var b = from && from !== document.body && from.isConnected ? from : key && H.$(key) || H.$('#main'); if (b) { b.focus({ preventScroll: true }); } });
     d.addEventListener('mousedown', function (e) { if (e.target === d && !o.sticky) { d.close(); } });
     document.body.appendChild(d); d.showModal();
     var f = H.$('[autofocus]', d) || H.$('h2', d); f.focus();

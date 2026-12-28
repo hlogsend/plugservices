@@ -208,3 +208,14 @@ details>summary{cursor:pointer;font-weight:650;padding:10px 0;min-height:44px;co
 @media(max-width:360px){.pill{white-space:normal}.stats dd{font-size:18px}}
 .big.fn{white-space:normal!important}
 @media(min-width:1101px){.two.flip{grid-template-rows:auto 1fr}.two.flip>.dl{grid-column:2;grid-row:1/3}.two.flip>:last-child{grid-column:1;grid-row:2}}
+
+/* second review */
+html{scroll-padding-top:80px}.ct h2{flex:1 1 130px}.list.sm>li{flex-wrap:nowrap}.stats dd.sm{font-size:13px;font-weight:400;letter-spacing:0;margin-top:2px}
+input:not([type=checkbox],[type=radio],[type=file],[type=range]),select,textarea,.chk,.seg{border-color:#8f86a3}
+label:has(+input.sr:focus-visible){outline:3px solid var(--amber);outline-offset:2px;box-shadow:0 0 0 1px var(--ink)}
+.side2{display:grid;gap:var(--gap);align-content:start;min-width:0}.side2>.card{margin:0}
+.scan .res{z-index:5;overflow:auto}
+@media(max-height:500px){dialog.scan{overflow:auto}.scan .view{flex:none;min-height:170px}.res{padding:12px;gap:4px}.res .i{width:48px;height:48px}.res b{font-size:22px}}
+@media(max-width:400px){.perf th:last-child,.perf td:last-child{display:none}.sum div,.funl .row{gap:8px}.sheet{padding:14px}}
+.mid{align-items:start}.list .t{min-width:0;overflow-wrap:anywhere}.funl,.funl li,.grid2>*{min-width:0}.funl .row{align-items:baseline}.funl .row>span{min-width:0;flex:1}.funl .row>b{white-space:nowrap;flex:none}
+@media(max-width:360px){.rt td.num{min-width:0}.rt td .btn{padding-inline:10px}.rt td{padding-inline:6px!important}.stats dd,.stats.flat dd{font-size:16px}.funl .row>b .sm{display:none}}

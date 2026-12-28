@@ -15,11 +15,12 @@
   H.render = function () {
     var m = document.getElementById('main'); if (!m) { return; }
     var act = document.activeElement, id = act && m.contains(act) ? act.id : '', back = id ? '' : act && m.contains(act) && act.dataset.act ? pick(act) : act === document.body ? H.lastAct : '', sel = null, keep = {};
+    var pm = document.getElementById('po-m'), pay = pm && [].some.call(pm.options, function (o) { return o.selected && !o.defaultSelected; });   /* a payout method picked but not saved */
     var typed = {}; H.$$('input[id]:not([type=file]):not([type=checkbox]),select[id],textarea[id]', m).forEach(function (i) { keep[i.id] = i.value; if (i.tagName !== 'SELECT' && i.value !== i.defaultValue) { typed[i.id] = i.value; } }); try { sel = [act.selectionStart, act.selectionEnd]; } catch (e) {}
-    var same = m.dataset.view === S.view; m.innerHTML = H.views[S.view](); m.dataset.view = S.view; if (same) { Object.keys(typed).forEach(function (k) { var i = document.getElementById(k); if (i && i.tagName !== 'SELECT' && i.defaultValue !== typed[k]) { i.value = typed[k]; } }); } var q = document.getElementById('q-att'); if (q && keep['q-att']) { q.value = keep['q-att']; } ['po-t', 'po-t2', 'po-m'].forEach(function (k) { var i = document.getElementById(k); if (i && id && keep[k] !== undefined) { i.value = keep[k]; } });
+    var same = m.dataset.view === S.view; m.innerHTML = H.views[S.view](); m.dataset.view = S.view; if (same) { Object.keys(typed).forEach(function (k) { var i = document.getElementById(k); if (i && i.tagName !== 'SELECT' && i.defaultValue !== typed[k]) { i.value = typed[k]; } }); } var q = document.getElementById('q-att'); if (q && keep['q-att']) { q.value = keep['q-att']; } ['po-t', 'po-t2', 'po-m'].forEach(function (k) { var i = document.getElementById(k); if (i && keep[k] !== undefined && (id || same && k === 'po-m' && pay)) { i.value = keep[k]; } });
     var f = id && document.getElementById(id); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(sel[0], sel[1]); } catch (e) {} }
     /* A button that was just pressed is redrawn: hand the keyboard back to it, or to its row. */
-    if (!f && same && back) { var n = H.$(back, m) || H.$(back.replace(/^\[data-act="[^"]*"\]/, ''), m); if (n) { n.focus({ preventScroll: true }); } } H.lastAct = ''; H.drawCharts(m);
+    if (!f && same && back) { var n = H.$(back, m) || H.$(back.replace(/^\[data-act="[^"]*"\]/, ''), m); if (!H.top()) { (n || m).focus({ preventScroll: true }); } } H.lastAct = ''; H.drawCharts(m);
   };
   H.paint = function () { route(); H.drawer(false); app.innerHTML = H.shell(); H.render(); name(); };
   function name() { var n = H.nav().filter(function (x) { return x[0] === S.view; })[0]; document.title = (n ? n[2] : S.view === 'door-scanner' ? T('Door scanner', 'Scanneur d’entrée') : T('Organizer Hub', 'Espace organisateur')) + ' | PlugServices'; }
@@ -32,7 +33,7 @@
     if (S.mode !== 'live') { return; }
     H.live.flush().then(function (clash) { var used = clash.filter(function (c) { return c.why === 'used'; }).length, no = clash.length - used; if (used) { H.toast(H.many(used, 'offline check-in had already been used at another door.', 'offline check-ins had already been used at another door.', 'entrée hors ligne avait déjà servi à une autre porte.', 'entrées hors ligne avaient déjà servi à une autre porte.'), true); } if (no) { H.toast(H.many(no, 'offline check-in was refused by PlugServices. Check that guest at the door.', 'offline check-ins were refused by PlugServices. Check those guests at the door.', 'entrée hors ligne refusée par PlugServices. Vérifiez cet invité à l’entrée.', 'entrées hors ligne refusées par PlugServices. Vérifiez ces invités à l’entrée.'), true); H.live.refresh().then(H.render).catch(H.quiet); } });
   }
-  H.showSignin = function (why) { S.status = 'signin'; var d = H.top(); if (d) { d.close(); } document.title = T('Sign in', 'Connexion') + ' | PlugServices'; app.innerHTML = H.signin(why); var f = H.$('#si-e'); if (f) { (f.value ? H.$('#si-p') : f).focus(); } };
+  H.showSignin = function (why) { S.status = 'signin'; var d = H.top(); if (d && H.stash) { H.stash(d); } if (d) { d.close(); } document.title = T('Sign in', 'Connexion') + ' | PlugServices'; app.innerHTML = H.signin(why); var f = H.$('#si-e'); if (f) { (f.value ? H.$('#si-p') : f).focus(); } };
   H.start = function () { start(); };
   function start(saved) {
     H.setLang(S.lang); S.status = 'loading';

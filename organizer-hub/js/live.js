@@ -16,8 +16,8 @@
     if (ctl) { o.signal = ctl.signal; }
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, opt.ms || 45000) : 0;
     return fetch(u, o).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        clearTimeout(timer);
+      return r.json().catch(function (err) { if (!r.ok) { return {}; } clearTimeout(timer); var e = new Error('network'); e.network = true; e.cause = err; throw e; }).then(function (j) {   /* venue Wi-Fi login pages answer 200 with a web page: that is not PlugServices */
+        clearTimeout(timer); j = j || {};
         if (!r.ok) {
           var first = j.errors ? j.errors[Object.keys(j.errors)[0]] : '';
           var e = new Error(j.message || first || 'HTTP ' + r.status); e.status = r.status; e.code = j.code; e.fields = j.errors; throw e;
@@ -26,6 +26,8 @@
       });
     }, function (err) { clearTimeout(timer); var e = new Error('network'); e.network = true; e.cause = err; throw e; });
   }
+  /* Check-ins made on this phone, so a slower refresh that started earlier cannot undo them on screen. */
+  var recent = {}; function mark(id, on) { recent[id] = { on: on, t: Date.now() }; }
   function n(v) { var x = parseFloat(v); return isFinite(x) ? x : 0; }
   function soft(p) { return p.catch(function () { return null; }); }
   function text(s) { var t = document.createElement('textarea'); t.innerHTML = String(s || '').replace(/</g, '&lt;'); return t.value; }   /* WordPress titles arrive entity-encoded */
@@ -58,21 +60,23 @@
     /* The bridge returns the latest 50 orders only: a 30-day curve is honest only if those reach back 30 days. */
     var orders = org.orders || [], start = H.ymd(H.addDays(-29)), oldest = orders.reduce(function (m, o) { return o.date && o.date < m ? o.date : m; }, today);
     var truncated = orders.length >= 50 && oldest > start;
+    /* Orders name the event, not its number. When two share a title, the sale belongs to the next one still to come that day. */
+    orders.forEach(function (o) { if (o.event_id) { return; } var L = events.filter(function (e) { return e.title === text(o.event); }).sort(function (a, b) { return a.date.localeCompare(b.date); }), m = L.filter(function (e) { return e.date >= o.date; })[0] || L[L.length - 1]; if (m) { o.event_id = m.id; } });
     events.forEach(function (e) {
-      var by = {}; orders.forEach(function (o) { if (text(o.event) === e.title) { by[o.date] = (by[o.date] || 0) + n(o.total); } });
+      var by = {}; orders.forEach(function (o) { if (String(o.event_id) === String(e.id)) { by[o.date] = (by[o.date] || 0) + n(o.total); } });
       e.daily = []; for (var i = -29; i <= 0; i++) { var d = H.ymd(H.addDays(i)); e.daily.push({ day: d, amount: by[d] || 0 }); }
     });
     /* Guests let in while offline stay "in" until the server has heard about them. */
     var held = {}; pending.forEach(function (p) { held[p.id] = 1; });
     var name = text(org.name || me.name || '');
-    var next = events.filter(function (e) { return e.gross - e.refunds > 0 && H.daysUntil(H.payoutDate(e.date)) >= 0; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0];
+    var next = events.filter(function (e) { return e.gross - e.refunds > 0 && H.daysUntil(H.payoutDate(e.first || e.date)) >= 0; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0];
     return {
       ws: { id: String(org.acting_for && org.acting_for.owner_id || 'self'), name: text(org.acting_for && org.acting_for.owner_name) || name, short: text(org.acting_for && org.acting_for.owner_name) || name, city: '', verified: false, img: '' }, user: { name: text(me.name), email: me.email || '' },
       events: events,
       attendees: (org.attendees || []).map(function (a) { return { id: a.id, code: String(a.code || a.id), name: text(a.name), email: a.email || '', phone: a.phone || '', seats: n(a.seats) || 1, eventId: a.event_id, tierLabel: text(a.type), checkedIn: !!a.checked_in, at: '' }; }).map(function (a) { if (held[a.id] && !a.checkedIn) { a.checkedIn = true; events.forEach(function (e) { if (String(e.id) === String(a.eventId)) { e.presentCount += a.seats; } }); } return a; }),
       revenue: { base: n(org.gross) - n(org.refunds), prev: 0, added: 0, label: 'all' },
       funnel: { views: null, clicks: null, trend: null }, transfers: null, transferCount: null, team: [], links: [], galleries: [], sponsor: null,
-      payout: { method: org.payout_method || '', target: org.payout_target || '', bank: '', verified: false, etaDays: next && n(org.due) > 0 ? H.daysUntil(H.payoutDate(next.date)) : null, next: n(org.due), paid: n(org.paid), gross: n(org.gross), refunds: n(org.refunds), rows: Array.isArray(org.payout_rows) ? org.payout_rows : null, fees: org.card_fees || [],
+      payout: { method: org.payout_method || '', target: org.payout_target || '', bank: '', verified: false, etaDays: next && n(org.due) > 0 ? H.daysUntil(H.payoutDate(next.first || next.date)) : null, next: n(org.due), paid: n(org.paid), gross: n(org.gross), refunds: n(org.refunds), rows: Array.isArray(org.payout_rows) ? org.payout_rows : null, fees: org.card_fees || [],
         history: (org.payout_rows || org.payouts || []).map(function (p) { return { date: String(p.date || '').slice(0, 10), amount: n(p.amount), ref: p.ref || p.reference || '', method: p.method || '', event: text(p.event_title) }; }).sort(function (a, b) { return b.date.localeCompare(a.date); }) },
       currency: org.currency || 'CAD', orders: orders, promoters: null, commission: false, adminView: !!(org.acting_for && org.acting_for.admin), isAdmin: !!org.admin_home,
       autoTranslate: H.disk.get('plughub.autotr', false), truncated: truncated, role: org.acting_for && !org.acting_for.admin && org.acting_for.role || ''
@@ -109,11 +113,12 @@
     },
     /* The once-a-minute refresh asks only for sales and check-ins, and keeps the rest. */
     refresh: function () {
-      var old = H.S.data, my = seq;
+      var old = H.S.data, my = seq, began = Date.now();
       return call('/portal/organizer').then(function (org) {
         if (my !== seq || !Array.isArray(org.events) || H.S.data !== old || String(org.acting_for && org.acting_for.owner_id || 'self') !== old.ws.id) { return; }
         var D = map(org, old.user); D.user = old.user;
-        ['funnel', 'team', 'links', 'galleries', 'transferCount', 'workspaces', 'ws', 'promoters', 'commission', 'pm', 'isAdmin', 'stats', 'inbox', 'profile', 'codes', 'orgs', 'noacct', 'sponsor'].forEach(function (k) { D[k] = old[k]; });
+        D.attendees.forEach(function (a) { var r = recent[a.id], e; if (r && r.t >= began && a.checkedIn !== r.on) { a.checkedIn = r.on; e = D.events.filter(function (x) { return String(x.id) === String(a.eventId); })[0]; if (e) { e.presentCount = Math.max(0, e.presentCount + (r.on ? 1 : -1) * a.seats); } } });
+        ['funnel', 'team', 'links', 'galleries', 'galOk', 'transferCount', 'workspaces', 'ws', 'promoters', 'commission', 'pm', 'isAdmin', 'stats', 'inbox', 'profile', 'codes', 'orgs', 'noacct', 'sponsor'].forEach(function (k) { D[k] = old[k]; });
         D.payout.verified = old.payout.verified; D.payout.bank = old.payout.bank; D.payout.stripe = old.payout.stripe; old.events.forEach(function (o) { var e = o.detailed && D.events.filter(function (x) { return x.id === o.id; })[0]; if (!e) { return; } ['detailed', 'time', 'endTime', 'venue', 'city', 'address', 'desc', 'online', 'onlineUrl'].forEach(function (k) { e[k] = o[k]; });
           e.rawTiers.forEach(function (t, i) { var k = o.rawTiers.filter(function (y) { return H.fold(y.name) === H.fold(t.name); })[0]; if (k) { e.rawTiers[i] = Object.assign({}, k, { sold: t.sold, cap: t.cap || k.cap }); } }); if (e.tiers.length) { e.tiers = e.rawTiers; } });
         H.S.data = D;
@@ -136,7 +141,7 @@
       if (D.ws.id === 'self') { soft(call('/portal/stripe-connect' + (H.S.stripeBack ? '?fresh=1' : ''))).then(function (s) { if (s && s.enabled) { D.payout.stripe = s; again(); } if (s && s.enabled && s.payouts_enabled) { D.payout.verified = true; D.payout.bank = 'Stripe'; again(); } }); }
       if (H.selected()) { H.live.detail(H.selected()).then(again); }
     },
-    galleries: function (D) { D = D || H.S.data; return call('/portal/galleries').then(function (g) { D.galleries = (g.galleries || []).map(function (x) { var th = (x.recent || []).filter(function (r) { return r.url; }); return { slug: x.slug, title: text(x.title), eventId: x.event_id, raw: x, photos: n(x.photos) + n(x.videos), views: n(x.views), impressions: null, published: !!x.published, url: x.url, img: th.length ? th[th.length - 1].url : '' }; }); }); },
+    galleries: function (D) { D = D || H.S.data; return call('/portal/galleries').then(function (g) { D.galleries = (g.galleries || []).map(function (x) { var th = (x.recent || []).filter(function (r) { return r.url; }); return { slug: x.slug, title: text(x.title), eventId: x.event_id, raw: x, photos: n(x.photos) + n(x.videos), views: n(x.views), impressions: null, published: !!x.published, url: x.url, img: th.length ? th[th.length - 1].url : '' }; }); D.galOk = true; }, function (e) { if (!D.galOk) { D.galOk = false; } throw e; }); },
     promoters: function (D) {
       D = D || H.S.data;
       return call('/portal/promoters').then(function (p) {
@@ -165,9 +170,10 @@
         return (H.live.busy || Promise.resolve()).then(function () {
           var was = pending.length; pending = pending.filter(function (p) { return String(p.id) !== String(id); }); var held = pending.length < was; if (held) { H.disk.set('plughub.doorqueue', pending); }
           return call('/portal/checkin', { attendee_id: id, undo: 1 }, { ms: 9000 }).catch(function (e) { if (!held || !e.network) { throw e; } });
-        }).then(function () { if (a && a.checkedIn) { bump(-1); } if (a) { a.checkedIn = false; } return { ok: true }; });
+        }).then(function () { mark(id, false); if (a && a.checkedIn) { bump(-1); } if (a) { a.checkedIn = false; } return { ok: true }; });
       }
       return call('/portal/checkin', { attendee_id: id }, { ms: 9000 }).then(function (r) {
+        if (!r.ok && !r.already_checked_in) { var e = new Error('network'); e.network = true; throw e; } mark(id, true);
         if (r.already_checked_in) { if (a) { if (!a.checkedIn) { bump(1); } a.checkedIn = true; a.at = r.checked_at || a.at; } return { ok: false, already: true, at: r.checked_at }; }
         if (a && !a.checkedIn) { a.checkedIn = true; a.at = r.checked_at || ''; bump(1); }
         return { ok: true, at: r.checked_at };
@@ -175,7 +181,7 @@
         if (!e.network || !a) { throw e; }
         /* Venue Wi-Fi drops. Admit from the list already on this phone and tell the server later. */
         if (a.checkedIn) { return { ok: false, already: true, at: a.at, offline: true }; }
-        a.checkedIn = true; a.at = new Date().toISOString(); bump(1);
+        a.checkedIn = true; a.at = new Date().toISOString(); bump(1); mark(id, true);
         pending.push({ id: id, act: actAs, at: Date.now(), by: H.S.data.user.email, sent: !!(e.cause && e.cause.name === 'AbortError') }); H.disk.set('plughub.doorqueue', pending);
         return { ok: true, at: a.at, offline: true };
       });
@@ -186,7 +192,7 @@
       var step = function () {
         var p = pending.filter(mine)[0]; if (!p) { return Promise.resolve(); }
         /* "sent": the first try timed out, so the server may already have it. "Already in" is then our own check-in, not a second person. */
-        return call('/portal/checkin', { attendee_id: p.id }, { ms: 9000, act: p.act || 0 }).then(function (r) { if (r.already_checked_in && !p.sent) { clash.push({ id: p.id, why: 'used' }); } }, function (e) { if (e.network || e.status === 401 || e.status === 429 || e.status >= 500 || e.code === 'busy') { throw e; } clash.push({ id: p.id, why: e.code || 'refused', msg: e.message }); })
+        return call('/portal/checkin', { attendee_id: p.id }, { ms: 9000, act: p.act || 0 }).then(function (r) { if (!r.ok && !r.already_checked_in) { var e = new Error('network'); e.network = true; throw e; } if (r.already_checked_in && !p.sent) { clash.push({ id: p.id, why: 'used' }); } }, function (e) { if (e.network || e.status === 401 || e.status === 429 || e.status >= 500 || e.code === 'busy') { throw e; } clash.push({ id: p.id, why: e.code || 'refused', msg: e.message }); })
           .then(function () { pending = pending.filter(function (x) { return x !== p; }); H.disk.set('plughub.doorqueue', pending); return step(); });
       };
       var run = step().catch(function () {}).then(function () { H.live.busy = null; return clash; }); H.live.busy = run; return run;
@@ -213,7 +219,7 @@
     savePayout: function (method, target) { return call('/portal/payout-method', { method: method, target: target }).then(function (r) { H.S.data.payout.method = r.payout_method; H.S.data.payout.target = r.payout_target; return r; }); },
     /* Publishing goes through the site's own event form (reCAPTCHA + safety screen): hand it the finished draft. */
     publishEvent: function (w) {
-      var fr = w.descFr ? '\n\n— Français —\n' + (w.titleFr && w.titleFr !== w.title ? w.titleFr + '\n' : '') + w.descFr : '';
+      var fr = w.descFr && w.descFr !== w.desc ? '\n\n— Français —\n' + (w.titleFr && w.titleFr !== w.title ? w.titleFr + '\n' : '') + w.descFr : '';
       var d = { 'event-title': w.title, organizer: H.S.data.ws.name, email: H.S.data.user.email, category: w.category, 'event-format': w.format === 'online' ? 'Online' : 'In-Person', city: w.format === 'online' ? 'Online' : w.city, venue: w.venue, address: w.address, 'online-url': w.onlineUrl,
         'event-date': w.date, 'start-time': w.time, 'end-time': w.endTime, 'date-mode': 'one', description: w.desc + fr,
         'ticket-tiers': w.tiers.map(function (t) { return t.name + ' $' + (t.free ? 0 : +t.price) + (+t.cap ? ' x' + +t.cap : ''); }).join('\n'), __when: { mode: 'one', rows: [], days: [], until: '', stops: [] } };
@@ -224,18 +230,19 @@
     },
     /* memo remembers what already went up, so trying again never sends a photo twice. */
     publishGallery: function (g, files, onStep, memo) {
-      memo = memo || {}; if (memo.ev !== g.eventId) { memo.ev = g.eventId; memo.slug = ''; memo.done = []; }
-      return (memo.slug ? Promise.resolve({ slug: memo.slug }) : call('/portal/galleries/create', { event_id: g.eventId })).then(function (c) {
+      var act = actAs, D = H.S.data, halt = function () { if (memo.stop) { var e = new Error('stopped'); e.stale = e.stopped = true; throw e; } };
+      memo = memo || {}; halt(); if (memo.ev !== g.eventId) { memo.ev = g.eventId; memo.slug = ''; memo.done = []; }
+      return (memo.slug ? Promise.resolve({ slug: memo.slug }) : call('/portal/galleries/create', { event_id: g.eventId }, { act: act })).then(function (c) {
         memo.slug = c.slug;
         var i = 0, bad = [], base = '/portal/galleries/' + encodeURIComponent(c.slug);
         var step = function () {
-          if (i >= files.length) { return Promise.resolve(); } onStep(i + 1, files.length); if (memo.done.indexOf(files[i]) > -1) { i++; return step(); }
-          return H.shrink(files[i]).then(function (f) { var fd = new FormData(); fd.append('file', f, f.name); return call(base + '/upload', fd, { ms: 180000 }); }).then(function () { memo.done.push(files[i]); }, function (e) { if (e.status === 401) { throw e; } bad.push(files[i].name); }).then(function () { i++; return step(); });
+          halt(); if (i >= files.length) { return Promise.resolve(); } onStep(i + 1, files.length); if (memo.done.indexOf(files[i]) > -1) { i++; return step(); }
+          return H.shrink(files[i]).then(function (f) { halt(); var fd = new FormData(); fd.append('file', f, f.name); return call(base + '/upload', fd, { ms: 180000, act: act }); }).then(function () { memo.done.push(files[i]); }, function (e) { if (e.status === 401 || e.stopped) { throw e; } bad.push(files[i].name); }).then(function () { i++; return step(); });
         };
-        return step().then(function () {
-          if (bad.length === files.length) { throw new Error(H.T('None of the photos uploaded. Check your connection and try again.', 'Aucune photo n’a été envoyée. Vérifiez votre connexion et réessayez.')); }
-          return g.hidden ? {} : call(base + '/submit', { rights: '1' });   /* going live is what queues the "photos ready" email server-side */
-        }).then(function (r) { H.live.extras(H.S.data); return { ok: true, url: r.url, failed: bad }; });
+        return Promise.resolve().then(step).then(function () {
+          halt(); if (bad.length === files.length) { throw new Error(H.T('None of the photos uploaded. Check your connection and try again.', 'Aucune photo n’a été envoyée. Vérifiez votre connexion et réessayez.')); }
+          return g.hidden ? {} : call(base + '/submit', { rights: '1' }, { act: act });   /* going live is what queues the "photos ready" email server-side */
+        }).then(function (r) { if (H.S.data.ws.id === D.ws.id) { H.live.extras(H.S.data); } return { ok: true, url: r.url, failed: bad }; });
       });
     }
   };

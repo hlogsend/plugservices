@@ -21,7 +21,7 @@ window.Hub = window.Hub || {};
   H.classic = 'https://plugservices.ca/organizer-login';
   H.S = {
     /* Live only on the real site: the API accepts only plugservices.ca, www, organizer and guest. */
-    mode: onSite ? 'live' : 'demo',
+    mode: onSite || H.only === 'live' ? 'live' : 'demo',
     status: 'loading', error: '',
     lang: q.get('lang') === 'fr' || q.get('lang') === 'en' ? q.get('lang')
       : siteLang() || (/^fr/i.test(navigator.language || '') ? 'fr' : 'en'),
@@ -182,5 +182,7 @@ window.Hub = window.Hub || {};
     return both.length === 1 ? { row: both[0], exact: true } : null;
   };
   /* PlugServices pays within five business days of the event (weekends skipped; statutory holidays are not). */
+  /* A two-step button: the second press counts only after a moment, so a double-click never confirms anything. */
+  H.armed = function (b) { return !!b.dataset.sure && Date.now() - b.dataset.sure > 700; };
   H.payoutDate = function (ymd) { var d = H.day(ymd), n = 0; if (!d) { return null; } while (n < 5) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) { n++; } } return H.ymd(d); };
 })(window.Hub);

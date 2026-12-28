@@ -8,13 +8,15 @@
   H.gross = function (e) { return e.gross !== undefined ? e.gross : (e.tiers || []).reduce(function (n, t) { return n + t.sold * (t.price || 0); }, 0); };
   H.today = function () { return H.ymd(new Date()); };   /* the local date: a UTC date turns tonight's event "past" after 6 p.m. in Calgary */
 
+  /* A series is paid from its first date, as the server does. */
+  function day(e) { return e.first || e.date; }
   H.plan = function (D) {
     var today = H.today(), P = D.payout, rows = P.rows || [], fees = {}, by = {}, loose = 0;
     (P.fees || []).forEach(function (f) { fees[f.event_id] = (fees[f.event_id] || 0) + (+f.amount || 0); });
     if (P.rows) { rows.forEach(function (r) { var a = +r.amount || 0; if (r.event_id) { by[r.event_id] = (by[r.event_id] || 0) + a; } else { loose += a; } }); } else { loose = P.paid || 0; }
-    var list = D.events.map(function (e) { var net = r2(H.gross(e) - (e.refunds || 0)), fee = r2(fees[e.id] || 0); return { ev: e, net: net, fee: fee, need: r2(net - fee), direct: by[e.id] || 0, past: !!e.date && e.date < today }; });
-    var past = list.filter(function (x) { return x.past; }).sort(function (a, b) { return a.ev.date.localeCompare(b.ev.date); });
-    var next = list.filter(function (x) { return !x.past; }).sort(function (a, b) { return (a.ev.date || '9').localeCompare(b.ev.date || '9'); });
+    var list = D.events.map(function (e) { var net = r2(H.gross(e) - (e.refunds || 0)), fee = r2(fees[e.id] || 0); return { ev: e, net: net, fee: fee, need: r2(net - fee), direct: by[e.id] || 0, past: !!day(e) && day(e) < today }; });
+    var past = list.filter(function (x) { return x.past; }).sort(function (a, b) { return day(a.ev).localeCompare(day(b.ev)); });
+    var next = list.filter(function (x) { return !x.past; }).sort(function (a, b) { return (day(a.ev) || '9').localeCompare(day(b.ev) || '9'); });
     past.forEach(function (x) { var take = Math.min(Math.max(0, x.need - x.direct), loose); loose -= take; x.covered = r2(x.direct + take); x.owed = r2(Math.max(0, x.need - x.covered)); x.status = x.net <= 0 ? 'none' : x.covered >= x.need - 0.005 ? 'paid' : x.covered > 0 ? 'part' : 'ready'; });
     next.forEach(function (x) { x.covered = r2(x.direct); x.owed = r2(Math.max(0, x.need - x.direct)); x.status = x.net <= 0 ? 'none' : x.covered >= x.need - 0.005 ? 'paid' : 'after'; });
     var sum = function (l, k) { return r2(l.reduce(function (n, x) { return n + x[k]; }, 0)); };
@@ -186,7 +188,7 @@
   };
   H.forms.prompay = function (f) { var a = amt(H.$('#pp-a').value, 100000); if (!H.err('pp-a', a > 0 ? '' : T('Enter an amount such as 45 or 45.50.', 'Entrez un montant comme 45 ou 45,50.'))) { H.$('#pp-a').focus(); return; } H.lock(H.$('.df .p', f.closest('dialog')), function () { return H.api.req('/portal/promoter-paid', { id: f.dataset.id, amount: a.toFixed(2), note: H.$('#pp-n').value.trim() }).then(function () { return fresh(T('Payment recorded', 'Paiement noté')); }); }).catch(function (e) { if (e && e.network) { var d = f.closest('dialog'); if (d) { d.close(); } H.api.promoters().then(H.render, H.quiet); H.toast(T('We lost the connection and cannot tell if it was saved. Check “Already recorded” before you add it again.', 'Connexion perdue : impossible de savoir si le paiement est noté. Vérifiez « Déjà noté » avant de l’ajouter de nouveau.'), true); } }); };
   /* Second press confirms, so a money record is never dropped by one stray tap. */
-  H.sure = function (b, go) { if (b.dataset.sure) { go(); return; } var w = b.innerHTML; b.dataset.sure = 1; b.textContent = T('Press again to confirm', 'Appuyez encore pour confirmer'); setTimeout(function () { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.innerHTML = w; } }, 4000); };
+  H.sure = function (b, go) { if (b.dataset.sure) { if (H.armed(b)) { go(); } return; } var w = b.innerHTML; b.dataset.sure = Date.now(); b.textContent = T('Press again to confirm', 'Appuyez encore pour confirmer'); setTimeout(function () { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.innerHTML = w; } }, 4000); };
   H.act.promunpay = function (b) { H.sure(b, function () { H.lock(b, function () { return H.api.req('/portal/promoter-unpay', { id: b.dataset.id, pay: b.dataset.pay }).then(function () { return fresh(T('Payment removed', 'Paiement retiré')); }); }).catch(H.quiet); }); };
   function toggle(b, m) { H.lock(b, function () { return H.api.req('/portal/promoter-retire', { id: b.dataset.id }).then(function () { var p = prom(b.dataset.id); if (p && S.mode === 'live') { p.retired = !p.retired; } return fresh(m); }); }).catch(H.quiet); }
   H.act.promoff = function (b) { H.sure(b, function () { toggle(b, T('Link stopped. Past sales are kept.', 'Lien désactivé. Les ventes passées sont conservées.')); }); };

@@ -47,14 +47,14 @@
   H.inputs.wiz = function (el) { w[el.dataset.k] = el.value; H.err('w-' + el.dataset.k, ''); if (/^(title|desc)/.test(el.dataset.k) && w.drafted === w.lang) { w.drafted = ''; } preview(); keep(); };
   H.inputs.wtier = function (el) { var t = w.tiers[el.dataset.i]; t[el.dataset.k] = el.value; if (el.dataset.k === 'name') { t.nameFr = ''; } H.err(el.id, ''); sum(); preview(); keep(); };
   H.inputs.wposter = function (el, e) { if (e.type === 'change' && el.files[0]) { H.small(el.files[0], 900).then(function (u) { w.poster = u; preview(); keep(); }).catch(H.fail); } };
-  H.act.wlang = function (b) { w.lang = w.prev = b.dataset.v; step(); if (S.data.autoTranslate && !(w.lang === 'fr' ? w.descFr : w.desc) && (w.lang === 'fr' ? w.title : w.titleFr)) { H.act.wtr(H.$('[data-act=wtr]', dlg)); } };
+  H.act.wlang = function (b) { w.lang = w.prev = b.dataset.v; step(); H.$('[data-act=wlang][data-v=' + w.lang + ']', dlg).focus(); if (S.data.autoTranslate && !(w.lang === 'fr' ? w.descFr : w.desc) && (w.lang === 'fr' ? w.title : w.titleFr)) { H.act.wtr(H.$('[data-act=wtr]', dlg)); } };
   H.act.wprev = function (b) { w.prev = b.dataset.v; preview(); H.$('[data-act=wprev][data-v=' + w.prev + ']', dlg).focus(); };
   H.act.wfmt = function (b) { w.format = b.dataset.v; step(); H.$('[data-act=wfmt][data-v=' + w.format + ']', dlg).focus(); };
   H.act.wtadd = function () { w.tiers.push({ name: '', price: '', cap: '' }); step(); H.$('#wt-name' + (w.tiers.length - 1)).focus(); };
-  H.act.wtdel = function (b) { w.tiers.splice(b.dataset.i, 1); step(); };
+  H.act.wtdel = function (b) { w.tiers.splice(b.dataset.i, 1); step(); var i = H.$('#wt-name' + Math.max(0, b.dataset.i - 1), dlg) || H.$('[data-act=wtadd]', dlg); i.focus(); };
   H.act.wback = function () { w.step--; step(); top(); };
   H.act.wjump = function (b) { w.step = +b.dataset.v; step(); top(); };
-  H.act.wclear = function () { H.disk.del(KEY); w = blank(); step(); };
+  H.act.wclear = function (b) { H.sure(b, function () { H.disk.del(KEY); w = blank(); step(); top(); }); };
   function top() { var x = H.$('.db', dlg); x.scrollTop = 0; var f = H.$('#wform input,#wform select,#wform button', dlg); if (f) { f.focus({ preventScroll: true }); } }
 
   /* ---------- translation ----------
@@ -91,10 +91,10 @@
     if (w.step < 4) { if (!check(w.step)) { H.$('[aria-invalid=true]', f).focus(); return; } w.step++; step(); top(); return; }
     /* The site's own event form keeps one unfinished draft; never overwrite someone's work without asking. */
     var old = S.mode === 'live' && H.home && H.disk.get('plug_event_draft_v1', null), was = old && old.d && old.d['event-title'], btn = H.$('#w-next', dlg);
-    if (was && was !== (w.title || w.titleFr).trim() && !btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = T('Replace It and Continue', 'Remplacer et continuer'); H.toast(T('You have an unfinished event, “' + was + '”, on the event form. Press again to replace it.', 'Un événement inachevé, « ' + was + ' », est déjà dans le formulaire. Appuyez encore pour le remplacer.'), true); return; }
+    if (was && was !== (w.title || w.titleFr).trim() && !H.armed(btn)) { if (btn.dataset.sure) { return; } btn.dataset.sure = Date.now(); btn.textContent = T('Replace It and Continue', 'Remplacer et continuer'); H.toast(T('You have an unfinished event, “' + was + '”, on the event form. Press again to replace it.', 'Un événement inachevé, « ' + was + ' », est déjà dans le formulaire. Appuyez encore pour le remplacer.'), true); return; }
     var out = Object.assign({}, w, { title: (w.title || w.titleFr).trim(), desc: w.desc || w.descFr, tiers: w.tiers.map(function (t) { var p = H.price(t.price || 0); return { name: t.name.trim(), nameFr: t.nameFr, price: p, free: !p, cap: +t.cap }; }) });
     H.lock(H.$('#w-next', dlg), function () { return H.api.publishEvent(out); }).then(function (r) {
-      if (r.go) { location.href = r.go; return; }
+      if (r.go) { H.disk.del(KEY); location.href = r.go; return; }
       var d = dlg; H.disk.del(KEY); w = null; d.close(); S.eventId = r.event.id; location.hash = 'events'; H.paint(); H.toast(T('“' + r.event.title + '” is live in the sample data.', '« ' + H.title(r.event) + ' » est en vente dans les données fictives.'));
     }).catch(H.quiet);
   };
