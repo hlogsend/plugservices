@@ -72,6 +72,20 @@
       payout: { method: '', target: '', bank: '', verified: false, etaDays: null, next: 0, paid: 0, rows: [], history: [] }, currency: 'CAD', role: '', autoTranslate: true, truncated: false };
   }
 
+  /* Orders are built from the same guests, so averages and totals agree with the guest list. */
+  function history30(D) {
+    D.orders = []; var size = [2, 1, 2, 3, 1, 2, 4, 1], ago = [1, 3, 6, 2, 9, 13, 5, 18, 24, 31, 4, 40], id = 5000;
+    D.events.forEach(function (e) {
+      var l = D.attendees.filter(function (a) { return a.eventId === e.id && !/^n/.test(a.id); }), i = 0, k = 0;
+      while (i < l.length) { var g = l.slice(i, i + size[k % 8]), b = k % 9 === 4 ? D.orders[D.orders.length - 3] || g[0] : g[0], d = H.day(e.date), t = H.today(); d.setDate(d.getDate() - ago[k % 12]); d = H.ymd(d);
+        D.orders.push({ id: id++, event_id: e.id, event: e.title, buyer: b.buyer || b.name, email: b.email, qty: g.length, total: g.reduce(function (n, a) { return n + e.tiers.filter(function (x) { return x.id === a.tierId; })[0].price; }, 0), date: d > t ? H.ymd(H.addDays(-(k % 5))) : d }); i += g.length; k++; }
+    });
+    if (D.ws.id !== 'rapha') { return; }
+    var row = function (e, v, c, s, w) { return { id: e, pv: { 7: Math.round(v * .28), 30: v, 90: Math.round(v * 1.7) }, tix: { 7: Math.round(c * .3), 30: c, 90: Math.round(c * 1.6) }, share: { 7: Math.round(s * .3), 30: s, 90: Math.round(s * 1.5) }, weekly: w.map(function (x) { return { views: x[0], ticket_clicks: x[1], checkouts: x[2], purchases: x[3] }; }) }; };
+    var last = [430, 452, 470, 486, 503, 526, 553], prev = [410, 418, 422, 428, 434, 440, 448], first = [340, 352, 361, 372, 380, 366, 358, 372, 381, 390, 384, 378, 388, 392, 380, 386], quiet = []; for (var q = 0; q < 60; q++) { quiet.push(120 + q * 2 + (q % 7) * 9); }
+    D.stats = { windows: [7, 30, 90], events: [row(101, 9100, 870, 212, [[1900, 170, 96, 61], [2150, 201, 118, 78], [2400, 236, 141, 92], [2650, 263, 160, 104]]), row(102, 3300, 271, 64, [[700, 52, 24, 14], [780, 61, 29, 18], [870, 74, 35, 21], [950, 84, 41, 25]])], organizers: [{ pv: { 7: 0, 30: 0, 90: 0 }, follow: { 7: 6, 30: 21, 90: 48 } }],
+      days: quiet.concat(first, prev, last).map(function (v, i, a) { return { day: H.ymd(H.addDays(i - a.length + 1)), pv: v, tix: Math.round(v * .092) }; }), top_sources: [{ src: 'Instagram', n: 5210 }, { src: 'WhatsApp', n: 3480 }, { src: 'Google', n: 1920 }, { src: '', n: 1140 }, { src: 'Facebook', n: 650 }] };
+  }
   function boot() {
     var s = H.disk.get(KEY, null);
     if (!s || s.day !== H.ymd(new Date())) { s = { day: H.ymd(new Date()), current: 'rapha', all: { rapha: rapha(), nuits: second() } }; }
@@ -86,8 +100,8 @@
     save: function () { if (store) { H.disk.set(KEY, store); } },
     reset: function () { H.disk.del(KEY); store = null; },
     load: function () {
-      store = store || boot(); H.S.data = store.all[store.current]; ['inbox', 'codes', 'profile', 'promoters', 'promAsk'].forEach(function (k) { delete H.S.data[k]; });   /* fetched panels start fresh, so a half-finished load is never remembered */
-      H.S.data.workspaces = Object.keys(store.all).map(function (k) { return store.all[k].ws; });
+      store = store || boot(); H.S.data = store.all[store.current]; ['inbox', 'codes', 'profile', 'promoters', 'promAsk', 'orders', 'stats'].forEach(function (k) { delete H.S.data[k]; });   /* fetched panels start fresh, so a half-finished load is never remembered */
+      history30(H.S.data); H.S.data.workspaces = Object.keys(store.all).map(function (k) { return store.all[k].ws; });
       return wait(H.S.data, 0);
     },
     switchWs: function (id) { store.current = id; H.demo.save(); return H.demo.load(); },
@@ -108,7 +122,7 @@
       if (tier.sold + units > tier.cap) { return fail('soldout'); }
       x.status = 'confirmed'; tier.sold += units; D.revenue.added += x.amount;
       ev.daily[ev.daily.length - 1].amount += x.amount;
-      x.tickets = [];
+      x.tickets = []; D.orders.unshift({ id: Date.now(), event_id: ev.id, event: ev.title, buyer: x.name, email: x.email, qty: x.qty, total: x.amount, date: H.today() });
       for (var i = 0; i < units; i++) {
         var n = Date.now() % 1e7 + i;
         var a = { id: 'n' + n, code: String(77000000 + n), name: x.name, email: x.email, eventId: ev.id, tierId: tier.id, checkedIn: false, at: '' };
@@ -141,8 +155,8 @@
           onStep(i, files.length);
           if (i++ < files.length) { setTimeout(step, Math.max(40, 500 / files.length)); return; }
           var D = H.S.data, cur = D.galleries.filter(function (x) { return String(x.eventId) === String(g.eventId); })[0], ev = H.event(g.eventId);
-          if (cur) { cur.photos += files.length; } else {
-            cur = { slug: ev.slug, title: ev.title, titleFr: ev.titleFr, eventId: ev.id, photos: files.length, views: 0, impressions: 0, published: true, img: g.cover || ev.img, thumbs: [], raw: { downloads: 0, shares: 0, followers: 0, recent: [], pending: [] } };
+          if (cur) { cur.photos += files.length; cur.published = cur.published || !g.hidden; } else {
+            cur = { slug: ev.slug, title: ev.title, titleFr: ev.titleFr, eventId: ev.id, photos: files.length, views: 0, impressions: 0, published: !g.hidden, img: g.cover || ev.img, thumbs: [], raw: { downloads: 0, shares: 0, followers: 0, recent: [], pending: [] } };
             D.galleries.unshift(cur);
           }
           H.demo.save(); ok({ ok: true, gallery: cur });

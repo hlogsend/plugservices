@@ -18,7 +18,7 @@
   };
   H.donut = function (a, b) {
     var r = 32, c = 2 * Math.PI * r, f = b ? Math.min(1, a / b) : 0;
-    return '<svg class="donut" viewBox="0 0 76 76" role="img" aria-label="' + H.pct(a, b) + ' ' + T('sold', 'vendus') + '"><circle cx="38" cy="38" r="' + r + '" fill="none" stroke="#ece5f2" stroke-width="7"/><circle cx="38" cy="38" r="' + r + '" fill="none" stroke="#4c2a86" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 38 38)"/><text x="38" y="38" text-anchor="middle" fill="#1a1230" font-size="13" font-weight="700">' + H.pct(a, b) + '</text><text x="38" y="51" text-anchor="middle" fill="#5c5470" font-size="10.5">' + T('Sold', 'Vendus') + '</text></svg>';
+    return '<svg class="donut" viewBox="0 0 76 76" role="img" aria-label="' + H.pct(a, b) + ' ' + T('sold', 'vendus') + '"><circle cx="38" cy="38" r="' + r + '" fill="none" stroke="#ece5f2" stroke-width="7"/><circle cx="38" cy="38" r="' + r + '" fill="none" stroke="#4c2a86" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 38 38)"/><text x="38" y="38" text-anchor="middle" fill="#1a1230" font-size="13" font-weight="700">' + H.pct(a, b) + '</text><text x="38" y="51" text-anchor="middle" fill="#5c5470" font-size="13">' + T('Sold', 'Vendus') + '</text></svg>';
   };
   H.funnel = '<svg width="66" height="20" viewBox="0 0 66 20" aria-hidden="true"><path d="M0 0l14 3v14L0 20z" fill="#4c2a86"/><path d="M16 3.500l14 2.500v8l-14 2.500z" fill="#4c2a86" opacity=".6"/><path d="M32 6.500l14 1.500v4l-14 1.500z" fill="#4c2a86" opacity=".4"/><path d="M48 8l18 .500v3L48 12z" fill="#4c2a86" opacity=".25"/></svg>';
 
@@ -43,8 +43,8 @@
   }
   H.velocity = function (ev) {
     if (!ev.daily) { return ''; }
-    if (!ev.daily.some(function (d) { return d.amount > 0; })) { return '<div class="chart"><h3>' + T('Sales Velocity (30 Days)', 'Rythme des ventes (30 jours)') + '</h3>' + H.empty('trend', T('No sales in the last 30 days', 'Aucune vente ces 30 derniers jours'), T('The first sale starts this chart.', 'La première vente lancera ce graphique.')) + '</div>'; }
-    return '<figure class="chart" data-velocity="' + H.esc(ev.id) + '"><h3>' + T('Sales Velocity (30 Days)', 'Rythme des ventes (30 jours)') + '</h3><svg height="186"></svg><div class="tip" hidden></div>'
+    if (!ev.daily.some(function (d) { return d.amount > 0; })) { return '<div class="chart"><h3>' + T('Daily Sales (30 Days)', 'Ventes par jour (30 jours)') + '</h3>' + H.empty('trend', T('No sales in the last 30 days', 'Aucune vente ces 30 derniers jours'), T('The first sale starts this chart.', 'La première vente lancera ce graphique.')) + '</div>'; }
+    return '<figure class="chart" data-velocity="' + H.esc(ev.id) + '"><h3>' + T('Daily Sales (30 Days)', 'Ventes par jour (30 jours)') + '</h3><svg height="186"></svg><div class="tip" hidden></div>'
       + '<div class="sr"><table><caption>' + T('Daily sales', 'Ventes quotidiennes') + '</caption><tbody>' + ev.daily.map(function (d) { return '<tr><th scope="row">' + H.esc(H.date(d.day)) + '</th><td>' + H.money(d.amount) + '</td></tr>'; }).join('') + '</tbody></table></div></figure>';
   };
   var ro = new ResizeObserver(function (l) { l.forEach(function (e) { if (e.target.w !== e.contentRect.width) { e.target.w = e.contentRect.width; draw(e.target); } }); });

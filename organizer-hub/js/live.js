@@ -3,13 +3,13 @@
 (function (H) {
   'use strict';
   var API = 'https://tickets.plugservices.ca/wp-json/plug/v1';
-  var actAs = 0, feed = {}, pending = H.disk.get('plughub.doorqueue', []);
+  var actAs = 0, seq = 0, feed = {}, pending = H.disk.get('plughub.doorqueue', []);
 
   /* These answer for the signed-in person only, and the ledger refuses act_as outright. */
   var NOACT = /^\/portal\/(me|password|change-email|payout-method|stripe-connect|team(-invite|-revoke|-accept)?|logout|scorecard|ledger|admin-organizer)/;
   function call(path, body, opt) {
-    opt = opt || {};
-    var u = API + path + (path.indexOf('?') < 0 ? '?' : '&') + 'nc=' + Date.now() + (actAs && !NOACT.test(path) ? '&act_as=' + actAs : '');
+    opt = opt || {}; var as = opt.act === undefined ? actAs : opt.act;
+    var u = API + path + (path.indexOf('?') < 0 ? '?' : '&') + 'nc=' + Date.now() + (as && !NOACT.test(path) ? '&act_as=' + as : '');
     var o = { credentials: 'include' }, ctl = window.AbortController ? new AbortController() : null;
     if (body instanceof FormData) { o.method = 'POST'; o.body = body; }
     else if (body) { o.method = 'POST'; o.headers = { 'Content-Type': 'application/json' }; o.body = JSON.stringify(body); }
@@ -30,15 +30,31 @@
   function soft(p) { return p.catch(function () { return null; }); }
   function text(s) { var t = document.createElement('textarea'); t.innerHTML = String(s || '').replace(/</g, '&lt;'); return t.value; }   /* WordPress titles arrive entity-encoded */
 
+  /* An event is over when it ends, not at midnight: a party that starts at 10 p.m. stays the door's event until noon the next day.
+     A series is over after its last date. End times come from the public feed. */
+  function settle(events) {
+    var now = Date.now(), today = H.ymd(new Date()), at = function (s) { var t = new Date(String(s || '').replace(' ', 'T')).getTime(); return isFinite(t) ? t : 0; };
+    events.forEach(function (e) {
+      if (!e.date) { e.status = 'live'; return; }
+      var P = e.feed && e.feed.plug_event || {}, all = (P.recurring_dates || []).map(function (d) { return String(d).slice(0, 10); }).sort(), first = e.first = e.first || e.date;
+      if (all.length > 1) { e.date = all.filter(function (d) { return d >= today; })[0] || all[all.length - 1]; } else { e.date = first; }
+      var end = all.length > 1 ? 0 : at(P.event_end_datetime), noon = at(e.date + 'T12:00:00') + 864e5;
+      e.status = Math.max(end ? end + 6 * 36e5 : 0, noon) > now ? 'live' : 'past';
+    });
+    return events.sort(function (a, b) { return a.status === b.status ? (a.status === 'live' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) : (a.status === 'live' ? -1 : 1); });
+  }
+  var mine = function (p) { var u = H.S.data && H.S.data.user; return !p.by || !u || p.by === u.email; };
+
   function map(org, me) {
     var today = H.ymd(new Date());
     var events = (org.events || []).map(function (e) {
       var date = String(e.date || '').slice(0, 10);
       var tiers = (e.tiers || []).map(function (t, i) { return { id: 't' + i, name: text(t.name), price: null, sold: n(t.sold), cap: n(t.capacity) }; }), F = feed[e.id] || {}, P = F.plug_event || {};
       var u = ''; try { u = new URL(e.link).pathname.split('/').filter(Boolean).pop() || ''; } catch (x) {}
-      return { id: e.id, slug: u, url: u ? 'https://plugservices.ca/event?e=' + u : e.link, title: text(e.title), date: date, time: '', venue: '', city: '', img: P.thumb || '', feed: F.id ? F : null, waiting: n(e.waitlist && e.waitlist.waiting), questions: n(e.questions_pending), seats: n(e.sold), units: n(e.units_sold || e.sold), status: date && date < today ? 'past' : 'live',
+      return { id: e.id, slug: u, url: u ? 'https://plugservices.ca/event?e=' + u : e.link, title: text(e.title), date: date, time: '', venue: '', city: '', img: P.thumb || '', feed: F.id ? F : null, waiting: n(e.waitlist && e.waitlist.waiting), questions: n(e.questions_pending), seats: n(e.sold), units: n(e.units_sold || e.sold), status: 'live',
         tiers: tiers.length && !e.uncapped ? tiers : [], rawTiers: tiers, sold: n(e.sold), cap: e.uncapped ? 0 : n(e.capacity), presentCount: n(e.checked_in), gross: n(e.gross), refunds: n(e.refunds), daily: null };
-    }).sort(function (a, b) { return a.status === b.status ? (a.status === 'live' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) : (a.status === 'live' ? -1 : 1); });
+    });
+    settle(events);
     /* The bridge returns the latest 50 orders only: a 30-day curve is honest only if those reach back 30 days. */
     var orders = org.orders || [], start = H.ymd(H.addDays(-29)), oldest = orders.reduce(function (m, o) { return o.date && o.date < m ? o.date : m; }, today);
     var truncated = orders.length >= 50 && oldest > start;
@@ -46,12 +62,14 @@
       var by = {}; orders.forEach(function (o) { if (text(o.event) === e.title) { by[o.date] = (by[o.date] || 0) + n(o.total); } });
       e.daily = []; for (var i = -29; i <= 0; i++) { var d = H.ymd(H.addDays(i)); e.daily.push({ day: d, amount: by[d] || 0 }); }
     });
+    /* Guests let in while offline stay "in" until the server has heard about them. */
+    var held = {}; pending.forEach(function (p) { held[p.id] = 1; });
     var name = text(org.name || me.name || '');
     var next = events.filter(function (e) { return e.gross - e.refunds > 0 && H.daysUntil(H.payoutDate(e.date)) >= 0; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0];
     return {
       ws: { id: String(org.acting_for && org.acting_for.owner_id || 'self'), name: text(org.acting_for && org.acting_for.owner_name) || name, short: text(org.acting_for && org.acting_for.owner_name) || name, city: '', verified: false, img: '' }, user: { name: text(me.name), email: me.email || '' },
       events: events,
-      attendees: (org.attendees || []).map(function (a) { return { id: a.id, code: String(a.code || a.id), name: text(a.name), email: a.email || '', phone: a.phone || '', seats: n(a.seats) || 1, eventId: a.event_id, tierLabel: text(a.type), checkedIn: !!a.checked_in, at: '' }; }),
+      attendees: (org.attendees || []).map(function (a) { return { id: a.id, code: String(a.code || a.id), name: text(a.name), email: a.email || '', phone: a.phone || '', seats: n(a.seats) || 1, eventId: a.event_id, tierLabel: text(a.type), checkedIn: !!a.checked_in, at: '' }; }).map(function (a) { if (held[a.id] && !a.checkedIn) { a.checkedIn = true; events.forEach(function (e) { if (String(e.id) === String(a.eventId)) { e.presentCount += a.seats; } }); } return a; }),
       revenue: { base: n(org.gross) - n(org.refunds), prev: 0, added: 0, label: 'all' },
       funnel: { views: null, clicks: null, trend: null }, transfers: null, transferCount: null, team: [], links: [], galleries: [], sponsor: null,
       payout: { method: org.payout_method || '', target: org.payout_target || '', bank: '', verified: false, etaDays: next && n(org.due) > 0 ? H.daysUntil(H.payoutDate(next.date)) : null, next: n(org.due), paid: n(org.paid), gross: n(org.gross), refunds: n(org.refunds), rows: Array.isArray(org.payout_rows) ? org.payout_rows : null, fees: org.card_fees || [],
@@ -68,29 +86,34 @@
   H.live = {
     req: call, text: text,
     act: function (id) { actAs = +id || 0; try { if (actAs) { sessionStorage.setItem('plug_act_as', actAs); } else { sessionStorage.removeItem('plug_act_as'); } } catch (e) {} },
-    pending: function () { return pending.length; },
+    pending: function () { return pending.filter(mine).length; },
     save: function () { H.disk.set('plughub.autotr', H.S.data.autoTranslate); },
-    load: function () {
+    /* The account on screen and the account requests go to change together, and only once the new account has answered. */
+    load: function (want) {
+      var my = ++seq, act = want === undefined ? actAs : +want || 0;
       return call('/portal/me').then(function (me) {
+        H.S.buyer = me.logged_in && !me.organizer && !me.admin_view && !(me.team_of || []).length;
         if (!me.logged_in) { var e = new Error('signin'); e.signin = true; throw e; }
-        return call('/portal/organizer').catch(function (e) { if (e.status === 403 && actAs) { H.live.act(0); return call('/portal/organizer'); } throw e; }).then(function (org) {
-          if (!Array.isArray(org.events)) { throw new Error('bad reply'); }
+        return call('/portal/organizer', null, { act: act }).catch(function (e) { if (e.status === 403 && act && want === undefined) { act = 0; H.S.hello = H.T('You no longer have access to that account, so this is your own.', 'Vous n’avez plus accès à ce compte ; voici le vôtre.'); return call('/portal/organizer', null, { act: 0 }); } throw e; }).then(function (org) {
+          if (my !== seq) { var old = new Error('stale'); old.stale = true; throw old; }
+          if (!Array.isArray(org.events)) { var no = new Error('reply'); no.status = 502; throw no; }
+          H.live.act(act);
           var D = H.S.data = map(org, me);
           H.S.scannerOnly = D.role === 'door';   /* the SERVER enforces the door role; this only matches the screen to it */
-          D.workspaces = [{ id: 'self', name: text(me.name), city: '' }].concat((me.team_of || []).map(function (t) { return { id: String(t.owner_id), name: text(t.owner_name), city: '' }; }));
+          D.workspaces = [{ id: 'self', name: text(me.name), city: '' }].concat((me.team_of || []).map(function (t) { return { id: String(t.owner_id), name: text(t.owner_name), city: t.role === 'door' ? H.T('Door staff', 'Accueil') : H.T('Manager', 'Gestionnaire') }; }));
           D.isAdmin = D.isAdmin || !!me.admin_view;
-          if (!H.S.scannerOnly) { H.live.extras(D); soft(loadFeed()).then(function () { if (H.S.data !== D) { return; } D.events.forEach(function (e) { var f = feed[e.id]; if (f) { e.feed = f; e.img = (f.plug_event || {}).thumb || e.img; } }); H.requests(); H.render(); }); }
+          if (!H.S.scannerOnly) { H.live.extras(D); soft(loadFeed()).then(function () { if (H.S.data !== D) { return; } D.events.forEach(function (e) { var f = feed[e.id]; if (f) { e.feed = f; e.img = (f.plug_event || {}).thumb || e.img; } }); settle(D.events); H.requests(); H.reviews(); H.render(); }); }
           return D;
         });
       });
     },
     /* The once-a-minute refresh asks only for sales and check-ins, and keeps the rest. */
     refresh: function () {
-      var old = H.S.data;
+      var old = H.S.data, my = seq;
       return call('/portal/organizer').then(function (org) {
-        if (!Array.isArray(org.events) || H.S.data !== old) { return; }
+        if (my !== seq || !Array.isArray(org.events) || H.S.data !== old || String(org.acting_for && org.acting_for.owner_id || 'self') !== old.ws.id) { return; }
         var D = map(org, old.user); D.user = old.user;
-        ['funnel', 'team', 'links', 'galleries', 'transferCount', 'workspaces', 'ws', 'promoters', 'commission', 'pm', 'isAdmin', 'stats', 'inbox'].forEach(function (k) { D[k] = old[k]; });
+        ['funnel', 'team', 'links', 'galleries', 'transferCount', 'workspaces', 'ws', 'promoters', 'commission', 'pm', 'isAdmin', 'stats', 'inbox', 'profile', 'codes', 'orgs', 'noacct', 'sponsor'].forEach(function (k) { D[k] = old[k]; });
         D.payout.verified = old.payout.verified; D.payout.bank = old.payout.bank; D.payout.stripe = old.payout.stripe; old.events.forEach(function (o) { var e = o.detailed && D.events.filter(function (x) { return x.id === o.id; })[0]; if (!e) { return; } ['detailed', 'time', 'endTime', 'venue', 'city', 'address', 'desc', 'online', 'onlineUrl'].forEach(function (k) { e[k] = o[k]; });
           e.rawTiers.forEach(function (t, i) { var k = o.rawTiers.filter(function (y) { return H.fold(y.name) === H.fold(t.name); })[0]; if (k) { e.rawTiers[i] = Object.assign({}, k, { sold: t.sold, cap: t.cap || k.cap }); } }); if (e.tiers.length) { e.tiers = e.rawTiers; } });
         H.S.data = D;
@@ -106,7 +129,7 @@
         var wk = function (a, b) { return (s.days || []).slice(a, b).reduce(function (t, d) { return t + n(d.pv); }, 0); };
         var now = wk(-7), was = wk(-14, -7); D.funnel.trend = was ? Math.round((now - was) / was * 100) : null; again();
       });
-      soft(call('/portal/team')).then(function (t) { if (t && t.members) { D.team = t.members.filter(function (m) { return m.status !== 'revoked'; }); again(); } });
+      if (!D.role && !D.adminView) { soft(call('/portal/team')).then(function (t) { if (t && t.members) { D.team = t.members.filter(function (m) { return m.status !== 'revoked'; }); again(); } }); }
       soft(H.live.promoters(D)).then(again);
       soft(H.live.galleries(D)).then(again);
       soft(call('/portal/payments')).then(function (p) { if (p && p.payments) { D.pm = {}; p.payments.forEach(function (x) { D.pm[String(x.email || '').toLowerCase()] = /interac|transfer|virement|bacs/i.test(x.pm) ? 'e' : 'c'; }); D.transferCount = p.payments.filter(function (x) { return /interac|transfer|virement/i.test(x.pm); }).length; again(); } });
@@ -133,34 +156,40 @@
         return ev;
       });
     },
-    switchWs: function (id) { H.live.act(id === 'self' ? 0 : id); return H.live.load(); },
+    switchWs: function (id) { return H.live.load(id === 'self' ? 0 : id); },
     checkin: function (id, undo) {
       var a = H.S.data.attendees.filter(function (x) { return String(x.id) === String(id); })[0], ev = a && H.event(a.eventId);
-      var bump = function (d) { if (ev) { ev.presentCount = Math.max(0, ev.presentCount + d); } };
-      return call('/portal/checkin', undo ? { attendee_id: id, undo: 1 } : { attendee_id: id }, { ms: 9000 }).then(function (r) {
-        if (undo) { if (a && a.checkedIn) { bump(-1); } if (a) { a.checkedIn = false; } return { ok: true }; }
-        if (r.already_checked_in) { if (a) { a.checkedIn = true; a.at = r.checked_at || a.at; } return { ok: false, already: true, at: r.checked_at }; }
+      var bump = function (d) { if (ev) { ev.presentCount = Math.max(0, ev.presentCount + d * (a.seats || 1)); } };
+      if (undo) {
+        /* A check-in still waiting on this phone is taken back here first, or it would let the guest in again later. */
+        return (H.live.busy || Promise.resolve()).then(function () {
+          var was = pending.length; pending = pending.filter(function (p) { return String(p.id) !== String(id); }); var held = pending.length < was; if (held) { H.disk.set('plughub.doorqueue', pending); }
+          return call('/portal/checkin', { attendee_id: id, undo: 1 }, { ms: 9000 }).catch(function (e) { if (!held || !e.network) { throw e; } });
+        }).then(function () { if (a && a.checkedIn) { bump(-1); } if (a) { a.checkedIn = false; } return { ok: true }; });
+      }
+      return call('/portal/checkin', { attendee_id: id }, { ms: 9000 }).then(function (r) {
+        if (r.already_checked_in) { if (a) { if (!a.checkedIn) { bump(1); } a.checkedIn = true; a.at = r.checked_at || a.at; } return { ok: false, already: true, at: r.checked_at }; }
         if (a && !a.checkedIn) { a.checkedIn = true; a.at = r.checked_at || ''; bump(1); }
         return { ok: true, at: r.checked_at };
       }).catch(function (e) {
-        if (!e.network || undo || !a) { throw e; }
+        if (!e.network || !a) { throw e; }
         /* Venue Wi-Fi drops. Admit from the list already on this phone and tell the server later. */
         if (a.checkedIn) { return { ok: false, already: true, at: a.at, offline: true }; }
         a.checkedIn = true; a.at = new Date().toISOString(); bump(1);
-        pending.push({ id: id, act: actAs }); H.disk.set('plughub.doorqueue', pending);
+        pending.push({ id: id, act: actAs, at: Date.now(), by: H.S.data.user.email, sent: !!(e.cause && e.cause.name === 'AbortError') }); H.disk.set('plughub.doorqueue', pending);
         return { ok: true, at: a.at, offline: true };
       });
     },
     flush: function () {
-      if (!pending.length || H.live.busy) { return Promise.resolve([]); }
-      H.live.busy = true; var clash = [];
+      if (H.live.busy || !pending.some(mine)) { return Promise.resolve([]); }
+      var clash = [];
       var step = function () {
-        var p = pending[0]; if (!p) { return Promise.resolve(); }
-        var keep = actAs; actAs = p.act; var req = call('/portal/checkin', { attendee_id: p.id }, { ms: 9000 }); actAs = keep;
-        return req.then(function (r) { if (r.already_checked_in) { clash.push({ id: p.id, why: 'used' }); } }, function (e) { if (e.network || e.status === 401 || e.status === 429 || e.status >= 500 || e.code === 'busy') { throw e; } clash.push({ id: p.id, why: e.code || 'refused', msg: e.message }); })
-          .then(function () { pending.shift(); H.disk.set('plughub.doorqueue', pending); return step(); });
+        var p = pending.filter(mine)[0]; if (!p) { return Promise.resolve(); }
+        /* "sent": the first try timed out, so the server may already have it. "Already in" is then our own check-in, not a second person. */
+        return call('/portal/checkin', { attendee_id: p.id }, { ms: 9000, act: p.act || 0 }).then(function (r) { if (r.already_checked_in && !p.sent) { clash.push({ id: p.id, why: 'used' }); } }, function (e) { if (e.network || e.status === 401 || e.status === 429 || e.status >= 500 || e.code === 'busy') { throw e; } clash.push({ id: p.id, why: e.code || 'refused', msg: e.message }); })
+          .then(function () { pending = pending.filter(function (x) { return x !== p; }); H.disk.set('plughub.doorqueue', pending); return step(); });
       };
-      return step().catch(function () {}).then(function () { H.live.busy = false; return clash; });
+      var run = step().catch(function () {}).then(function () { H.live.busy = null; return clash; }); H.live.busy = run; return run;
     },
     resend: function (a) { return call('/portal/email-ticket', { email: a.email, code: a.code }); },
     confirmTransfer: function () { var e = new Error('admin'); e.code = 'admin_only'; return Promise.reject(e); },
@@ -172,9 +201,14 @@
     saveTiers: function (ev, tiers) {
       var P = ev.feed && ev.feed.plug_event;
       if (!P) { return Promise.reject(new Error(H.T('We could not read this event’s full ticket settings, so nothing was changed. Reload and try again; if it is hidden or not yet public, write to hello@plugservices.ca.', 'Impossible de lire tous les réglages de billets de cet événement ; rien n’a été modifié. Rechargez et réessayez ; s’il est masqué ou pas encore public, écrivez à hello@plugservices.ca.'))); }
-      var pass = {}; (P.tiers || []).forEach(function (t) { if (t.pass) { pass[H.fold(text(t.name))] = 1; } });
-      return call('/portal/update-event', { id: ev.id, tiers: tiers.map(function (t) { var o = { name: t.name, price: t.price, qty: t.cap }; if (pass[H.fold(t.name)]) { o.pass = true; } if (t.seats > 1) { o.seats = t.seats; } ['sale_start', 'sale_end'].forEach(function (k) { if (t[k] !== undefined) { o[k] = t[k]; } }); return o; }) })
-        .then(function (r) { ev.rawTiers = tiers; if (ev.tiers.length) { ev.tiers = tiers; } return r; });
+      var was = {}; (P.tiers || []).forEach(function (t) { was[H.fold(text(t.name))] = t; });
+      return call('/portal/update-event', { id: ev.id, tiers: tiers.map(function (t) { var o = { name: t.name, price: t.price, qty: t.cap, seats: t.seats || 1 }, w = was[H.fold(t.orig || t.name)] || {}; if (t.pass === undefined ? w.pass : t.pass) { o.pass = true; }
+        /* The server files sale windows under the ticket's name, so a renamed ticket must carry its own along. */
+        ['sale_start', 'sale_end'].forEach(function (k) { if (t[k] !== undefined) { o[k] = t[k]; } else if (w[k] && t.orig && H.fold(t.orig) !== H.fold(t.name)) { o[k] = w[k]; } }); return o; }) })
+        .then(function (r) {
+          P.tiers = tiers.map(function (t) { var w = was[H.fold(t.orig || t.name)] || {}; return Object.assign({}, w, { name: t.name, price: t.price, pass: t.pass === undefined ? !!w.pass : t.pass, sale_start: t.sale_start === undefined ? w.sale_start : t.sale_start || null, sale_end: t.sale_end === undefined ? w.sale_end : t.sale_end || null }); });
+          tiers.forEach(function (t) { delete t.orig; }); ev.rawTiers = tiers; if (ev.tiers.length) { ev.tiers = tiers; ev.cap = tiers.reduce(function (n, t) { return n + t.cap * (t.seats || 1); }, 0); } return r;
+        });
     },
     savePayout: function (method, target) { return call('/portal/payout-method', { method: method, target: target }).then(function (r) { H.S.data.payout.method = r.payout_method; H.S.data.payout.target = r.payout_target; return r; }); },
     /* Publishing goes through the site's own event form (reCAPTCHA + safety screen): hand it the finished draft. */
@@ -183,23 +217,35 @@
       var d = { 'event-title': w.title, organizer: H.S.data.ws.name, email: H.S.data.user.email, category: w.category, 'event-format': w.format === 'online' ? 'Online' : 'In-Person', city: w.format === 'online' ? 'Online' : w.city, venue: w.venue, address: w.address, 'online-url': w.onlineUrl,
         'event-date': w.date, 'start-time': w.time, 'end-time': w.endTime, 'date-mode': 'one', description: w.desc + fr,
         'ticket-tiers': w.tiers.map(function (t) { return t.name + ' $' + (t.free ? 0 : +t.price) + (+t.cap ? ' x' + +t.cap : ''); }).join('\n'), __when: { mode: 'one', rows: [], days: [], until: '', stops: [] } };
+      /* Another plugservices.ca address cannot read this one's storage, so the draft travels in the link instead (never sent to a server). */
+      if (!H.home) { return Promise.resolve({ ok: true, go: 'https://plugservices.ca/organizer-hub/#draft=' + encodeURIComponent(JSON.stringify(d)) }); }
       if (!H.disk.set('plug_event_draft_v1', { t: Date.now(), d: d })) { return Promise.reject(new Error(H.T('This browser is blocking storage, so the draft could not be handed over.', 'Ce navigateur bloque le stockage : le brouillon n’a pas pu être transféré.'))); }
       return Promise.resolve({ ok: true, go: '/create-event.html' });
     },
-    publishGallery: function (g, files, onStep) {
-      return call('/portal/galleries/create', { event_id: g.eventId }).then(function (c) {
+    /* memo remembers what already went up, so trying again never sends a photo twice. */
+    publishGallery: function (g, files, onStep, memo) {
+      memo = memo || {}; if (memo.ev !== g.eventId) { memo.ev = g.eventId; memo.slug = ''; memo.done = []; }
+      return (memo.slug ? Promise.resolve({ slug: memo.slug }) : call('/portal/galleries/create', { event_id: g.eventId })).then(function (c) {
+        memo.slug = c.slug;
         var i = 0, bad = [], base = '/portal/galleries/' + encodeURIComponent(c.slug);
         var step = function () {
-          onStep(i, files.length); if (i >= files.length) { return Promise.resolve(); }
-          var fd = new FormData(); fd.append('file', files[i], files[i].name);
-          return call(base + '/upload', fd, { ms: 180000 }).catch(function (e) { bad.push(files[i].name + ' — ' + e.message); }).then(function () { i++; return step(); });
+          if (i >= files.length) { return Promise.resolve(); } onStep(i + 1, files.length); if (memo.done.indexOf(files[i]) > -1) { i++; return step(); }
+          return H.shrink(files[i]).then(function (f) { var fd = new FormData(); fd.append('file', f, f.name); return call(base + '/upload', fd, { ms: 180000 }); }).then(function () { memo.done.push(files[i]); }, function (e) { if (e.status === 401) { throw e; } bad.push(files[i].name); }).then(function () { i++; return step(); });
         };
         return step().then(function () {
-          if (bad.length === files.length) { throw new Error(bad[0]); }
-          return call(base + '/submit', { rights: '1' });   /* going live is what queues the "photos ready" email server-side */
+          if (bad.length === files.length) { throw new Error(H.T('None of the photos uploaded. Check your connection and try again.', 'Aucune photo n’a été envoyée. Vérifiez votre connexion et réessayez.')); }
+          return g.hidden ? {} : call(base + '/submit', { rights: '1' });   /* going live is what queues the "photos ready" email server-side */
         }).then(function (r) { H.live.extras(H.S.data); return { ok: true, url: r.url, failed: bad }; });
       });
     }
   };
+  /* A draft handed over from organizer.plugservices.ca: keep only the plain fields the event form knows, then open the form. */
+  if (H.home && /^#draft=/.test(location.hash)) {
+    try {
+      var got = JSON.parse(decodeURIComponent(location.hash.slice(7))), keep = { __when: { mode: 'one', rows: [], days: [], until: '', stops: [] } };
+      ['event-title', 'organizer', 'email', 'category', 'event-format', 'city', 'venue', 'address', 'online-url', 'event-date', 'start-time', 'end-time', 'date-mode', 'description', 'ticket-tiers'].forEach(function (k) { if (typeof got[k] === 'string') { keep[k] = got[k].slice(0, 20000); } });
+      if (keep['event-title'] && H.disk.set('plug_event_draft_v1', { t: Date.now(), d: keep })) { location.replace('/create-event.html'); }
+    } catch (e) { history.replaceState(null, '', location.pathname); }
+  }
   H.api = H.S.mode === 'live' ? H.live : H.demo;
 })(window.Hub);

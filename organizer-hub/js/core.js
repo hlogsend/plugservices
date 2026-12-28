@@ -15,6 +15,10 @@ window.Hub = window.Hub || {};
   var onSite = /^((www|organizer)\.)?plugservices\.ca$/.test(location.hostname);
   /* 'plang' is the language choice the whole site already shares; it is stored as a bare word, not JSON. */
   function siteLang() { try { var l = localStorage.getItem('plang'); return l === 'fr' || l === 'en' ? l : ''; } catch (e) { return ''; } }
+  /* Pages, scripts and saved drafts live on the main address; from organizer.plugservices.ca they need the full address. */
+  H.home = /^(www\.)?plugservices\.ca$/.test(location.hostname);
+  H.site = onSite && !H.home ? 'https://plugservices.ca' : '';
+  H.classic = 'https://plugservices.ca/organizer-login';
   H.S = {
     /* Live only on the real site: the API accepts only plugservices.ca, www, organizer and guest. */
     mode: onSite ? 'live' : 'demo',
@@ -28,9 +32,10 @@ window.Hub = window.Hub || {};
 
   /* Every visible string is written as T(english, french) where it is used, so a missing translation is impossible. */
   H.T = function (en, fr) { return H.S.lang === 'fr' ? fr : en; };
-  H.setLang = function (l) {
+  /* Only a person's own click is saved: a guess from the browser must not become the language of the whole site. */
+  H.setLang = function (l, chosen) {
     H.S.lang = l === 'fr' ? 'fr' : 'en';
-    try { localStorage.setItem('plang', H.S.lang); } catch (e) {}
+    if (chosen) { try { localStorage.setItem('plang', H.S.lang); } catch (e) {} }
     document.documentElement.lang = H.S.lang === 'fr' ? 'fr-CA' : 'en-CA';
   };
 
@@ -52,7 +57,9 @@ window.Hub = window.Hub || {};
     var f = Math.pow(10, d), v = Math.floor((a / b) * 100 * f + 1e-9) / f;
     return new Intl.NumberFormat(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v) + (H.S.lang === 'fr' ? '\u00a0%' : '%');
   };
-  H.pc = function () { return H.S.lang === 'fr' ? ' %' : '%'; };
+  H.pc = function () { return H.S.lang === 'fr' ? '\u00a0%' : '%'; };
+  /* One place for plurals. French uses the singular for 0 and 1; English only for 1. */
+  H.many = function (n, one, more, un, des) { return H.num(n) + ' ' + (H.S.lang === 'fr' ? (Math.abs(n) < 2 ? un : des) : n === 1 ? one : more); };
   H.decimal = function (n, d) { return new Intl.NumberFormat(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(n); };
 
   /* Calendar days are handled as local Y-M-D strings; new Date('2026-01-02') would shift a day in Alberta. */
@@ -69,6 +76,7 @@ window.Hub = window.Hub || {};
   H.countdown = function (s) {
     var n = H.daysUntil(s);
     if (n === null) { return H.T('Date to come', 'Date à venir'); }
+    if (n === -1) { return H.T('Last night', 'Hier soir'); }
     if (n < 0) { return H.T('Ended', 'Terminé'); }
     if (n === 0) { return H.T('Today', "Aujourd’hui"); }
     if (n === 1) { return H.T('Starts Tomorrow', 'Commence demain'); }
@@ -140,8 +148,9 @@ window.Hub = window.Hub || {};
   H.event = function (id) { return (H.S.data.events || []).filter(function (e) { return String(e.id) === String(id); })[0] || null; };
   H.selected = function () { return H.event(H.S.eventId) || H.liveEvents()[0] || H.S.data.events[0] || null; };
   H.liveEvents = function () { return H.S.data.events.filter(function (e) { return e.status === 'live'; }); };
-  H.sold = function (e) { return e.tiers.length ? e.tiers.reduce(function (n, t) { return n + t.sold; }, 0) : e.sold || 0; };
-  H.cap = function (e) { return e.tiers.length ? e.tiers.reduce(function (n, t) { return n + t.cap; }, 0) : e.cap || 0; };
+  /* Live totals come from the event itself: they count seats (a table of 8 is 8 people) and off-site sales, which ticket rows leave out. */
+  H.sold = function (e) { return H.S.mode === 'live' ? e.sold || 0 : e.tiers.length ? e.tiers.reduce(function (n, t) { return n + t.sold; }, 0) : e.sold || 0; };
+  H.cap = function (e) { return H.S.mode === 'live' ? e.cap || 0 : e.tiers.length ? e.tiers.reduce(function (n, t) { return n + t.cap; }, 0) : e.cap || 0; };
   H.present = function (e) {
     return e.presentCount !== undefined ? e.presentCount
       : H.S.data.attendees.filter(function (a) { return a.checkedIn && String(a.eventId) === String(e.id); }).length;
