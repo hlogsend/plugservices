@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PlugServices Door</title>
+<meta name="description" content="Door scanner and check-in for PlugServices events.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07080B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Door">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="door.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="i-qr"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 8h3v3H8zM13.5 8H16v3h-2.5zM8 13.5h3V16H8zM13.5 13.5h.01M16 13.5V16h-2.5"/></g>
+  <g id="i-guests"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h3"/><circle cx="16.5" cy="16.5" r="2.8"/><path d="m18.6 18.6 2.4 2.4M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/></g>
+  <g id="i-stats"><rect x="3.5" y="13" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="11" rx="1"/><rect x="16.5" y="4" width="4" height="16" rx="1"/></g>
+  <g id="i-torch"><path d="M7 3h10v3l-2.5 4v10a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V10L7 6zM7 6h10M12 13v2"/></g>
+  <g id="i-flip"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><path d="M9.2 13a3 3 0 0 1 5.3-1.6M14.8 13.6a3 3 0 0 1-5.3 1.6M14.7 9.8v1.8h-1.8M9.3 16.8V15h1.8"/></g>
+  <g id="i-sync"><path d="M4 11a8 8 0 0 1 14-4.5L20 8M20 4v4h-4M20 13a8 8 0 0 1-14 4.5L4 16M4 20v-4h4"/></g>
+  <g id="i-ok"><path d="m5 12.5 4.5 4.5L19 7.5"/></g>
+  <g id="i-warn"><path d="M12 6v7.5M12 17.8v.01"/></g>
+  <g id="i-bad"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></g>
+  <g id="i-wait"><path d="M12 7v5l3 2"/></g>
+  <g id="i-down"><path d="m7 10 5 5 5-5"/></g>
+  <g id="i-enter"><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M4 12h11M11 8l4 4-4 4"/></g>
+  <g id="i-search"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></g>
+</defs></svg>
+
+<div class="app" id="app" data-tab="scan">
+  <header class="top">
+    <button class="event" id="eventBtn" type="button" aria-haspopup="dialog">
+      <span class="event-name"><span id="eventName"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></span>
+      <span class="status" id="status" role="status"><i class="dot"></i><span id="statusText"></span></span>
+    </button>
+    <button class="lang" id="langBtn" type="button" aria-label="English / Français"><span data-l="en">EN</span><i></i><span data-l="fr">FR</span></button>
+    <button class="sq" id="torchBtn" type="button" aria-pressed="false" data-aria="torch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-torch"/></svg></button>
+  </header>
+
+  <main>
+    <section class="view scan" id="v-scan">
+      <div class="finder" id="finder">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="stage" id="stage" hidden aria-hidden="true"><div class="phone"><div id="demoQr"></div></div></div>
+        <div class="reticle" aria-hidden="true"><b></b><b></b><b></b><b></b><s></s></div>
+        <div class="camerr" id="camErr" hidden><h2 data-t="camOff"></h2><p data-t="camDenied"></p><button class="btn gold" id="camRetry" type="button" data-t="camRetry"></button></div>
+        <div class="pillrow">
+          <p class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-qr"/></svg><span id="hint"></span></p>
+          <button class="round" id="flipBtn" type="button" data-aria="flip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flip"/></svg></button>
+        </div>
+      </div>
+      <div class="heads">
+        <div class="heads-row"><p id="headText"></p><button class="ghost" id="refreshBtn" type="button" data-aria="refresh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sync"/></svg></button></div>
+        <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <div class="chips" id="tierChips"></div>
+      </div>
+      <div class="train" id="train" hidden></div>
+      <button class="find" id="findBtn" type="button"><span id="lastLine"></span><span class="find-r"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span data-t="typeCode"></span></span></button>
+    </section>
+
+    <section class="view" id="v-guests" hidden>
+      <div class="searchbox">
+        <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+        <div class="seg" id="filters" role="group"></div>
+      </div>
+      <ul class="guests" id="guests"></ul>
+      <button class="btn line more" id="more" type="button" hidden></button>
+    </section>
+
+    <section class="view pad" id="v-stats" hidden></section>
+  </main>
+
+  <nav class="tabs">
+    <button type="button" data-go="scan"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-qr"/></svg><span data-t="scan"></span></button>
+    <button type="button" data-go="guests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-guests"/></svg><span data-t="guests"></span></button>
+    <button type="button" data-go="stats"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stats"/></svg><span data-t="stats"></span></button>
+  </nav>
+
+  <div class="flash" id="flash" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use id="flashIcon" href="#i-ok"/></svg></div>
+  <div class="sheet" id="sheet" role="alert" hidden></div>
+  <p class="toast" id="toast" role="status" hidden></p>
+  <div class="gate" id="gate"></div>
+  <dialog class="picker" id="picker"></dialog>
+</div>
+<noscript>This door scanner needs JavaScript.</noscript>
+<script type="module" src="door.js"></script>
+</body>
+</html>
