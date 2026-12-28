@@ -99,7 +99,7 @@
   H.ownTeam = function () { return !S.data.role && !S.data.adminView; };
   H.orders = function () {
     var L = (S.data.orders || []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 6); if (!L.length) { return ''; }
-    return card('', 'bag', T('Latest orders', 'Dernières commandes'), '', '<ul class="list">' + L.map(function (o) { return '<li>' + H.avatar(H.live.text(o.buyer || o.email || '?')) + '<div class="t"><b>' + esc(H.live.text(o.buyer || o.email || '—')) + '</b><span class="mut sm">' + esc([H.live.text(o.event), o.qty ? H.many(+o.qty, 'ticket', 'tickets', 'billet', 'billets') : '', H.date(o.date, { month: 'short', day: 'numeric' })].filter(Boolean).join(' • ')) + '</span></div>' + (S.data.role ? '' : '<b>' + H.money(o.total) + '</b>') + '</li>'; }).join('') + '</ul>').replace('class="card ', 'style="margin-bottom:var(--gap)" class="card ');
+    return card('', 'bag', T('Latest orders', 'Dernières commandes'), '', '<ul class="list">' + L.map(function (o) { return '<li>' + H.avatar(H.live.text(o.buyer || o.email || '?')) + '<div class="t"><b>' + esc(H.live.text(o.buyer || o.email || '—')) + '</b><span class="mut sm">' + esc([H.event(o.event_id) ? H.title(H.event(o.event_id)) : H.live.text(o.event), o.qty ? H.many(+o.qty, 'ticket', 'tickets', 'billet', 'billets') : '', H.date(o.date, { month: 'short', day: 'numeric' })].filter(Boolean).join(' • ')) + '</span></div>' + (S.data.role ? '' : '<b>' + H.money(o.total) + '</b>') + '</li>'; }).join('') + '</ul>').replace('class="card ', 'style="margin-bottom:var(--gap)" class="card ');
   };
   function queue() {
     var D = S.data;
