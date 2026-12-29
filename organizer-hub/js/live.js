@@ -3,7 +3,11 @@
 (function (H) {
   'use strict';
   var API = 'https://tickets.plugservices.ca/wp-json/plug/v1';
-  var actAs = 0, seq = 0, feed = {}, pending = H.disk.get('plughub.doorqueue', []);
+  var actAs = 0, seq = 0, feed = {}, pending = H.disk.get('plughub.doorqueue', []), scans = H.disk.get('plughub.scans', []);
+  /* Every check-in carries its own number, so Undo takes back this phone's scan and never one made at another door. */
+  function newScan() { var s = ''; try { s = crypto.randomUUID(); } catch (e) { s = 'h' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + '0000'; } return s; }
+  function keepScan(id, s) { scans = scans.filter(function (x) { return x[0] !== String(id); }); if (s) { scans.push([String(id), s]); } scans = scans.slice(-800); H.disk.set('plughub.scans', scans); }
+  function myScan(id) { var x = scans.filter(function (y) { return y[0] === String(id); })[0]; return x ? x[1] : ''; }
 
   /* These answer for the signed-in person only, and the ledger refuses act_as outright. */
   var NOACT = /^\/portal\/(me|password|change-email|payout-method|stripe-connect|team(-invite|-revoke|-accept)?|logout|scorecard|ledger|admin-organizer)/;
@@ -169,20 +173,22 @@
         /* A check-in still waiting on this phone is taken back here first, or it would let the guest in again later. */
         return (H.live.busy || Promise.resolve()).then(function () {
           var was = pending.length; pending = pending.filter(function (p) { return String(p.id) !== String(id); }); var held = pending.length < was; if (held) { H.disk.set('plughub.doorqueue', pending); }
-          return call('/portal/checkin', { attendee_id: id, undo: 1 }, { ms: 9000 }).catch(function (e) { if (!held || !e.network) { throw e; } });
-        }).then(function () { mark(id, false); if (a && a.checkedIn) { bump(-1); } if (a) { a.checkedIn = false; } return { ok: true }; });
+          var s = myScan(id), out = { attendee_id: id, undo: 1 }; if (s) { out.only_scan = s; }
+          return call('/portal/checkin', out, { ms: 9000 }).catch(function (e) { if (e.code === 'other_scan') { keepScan(id, ''); } if (!held || !e.network) { throw e; } });
+        }).then(function () { keepScan(id, ''); mark(id, false); if (a && a.checkedIn) { bump(-1); } if (a) { a.checkedIn = false; } return { ok: true }; });
       }
-      return call('/portal/checkin', { attendee_id: id }, { ms: 9000 }).then(function (r) {
+      var scan = newScan();
+      return call('/portal/checkin', { attendee_id: id, scan_id: scan }, { ms: 9000 }).then(function (r) {
         if (!r.ok && !r.already_checked_in) { var e = new Error('network'); e.network = true; throw e; } mark(id, true);
         if (r.already_checked_in) { if (a) { if (!a.checkedIn) { bump(1); } a.checkedIn = true; a.at = r.checked_at || a.at; } return { ok: false, already: true, at: r.checked_at }; }
-        if (a && !a.checkedIn) { a.checkedIn = true; a.at = r.checked_at || ''; bump(1); }
+        keepScan(id, scan); if (a && !a.checkedIn) { a.checkedIn = true; a.at = r.checked_at || ''; bump(1); }
         return { ok: true, at: r.checked_at };
       }).catch(function (e) {
         if (!e.network || !a) { throw e; }
         /* Venue Wi-Fi drops. Admit from the list already on this phone and tell the server later. */
         if (a.checkedIn) { return { ok: false, already: true, at: a.at, offline: true }; }
-        a.checkedIn = true; a.at = new Date().toISOString(); bump(1); mark(id, true);
-        pending.push({ id: id, act: actAs, at: Date.now(), by: H.S.data.user.email, sent: !!(e.cause && e.cause.name === 'AbortError') }); H.disk.set('plughub.doorqueue', pending);
+        a.checkedIn = true; a.at = new Date().toISOString(); bump(1); mark(id, true); keepScan(id, scan);
+        pending.push({ id: id, scan: scan, act: actAs, at: Date.now(), by: H.S.data.user.email, sent: !!(e.cause && e.cause.name === 'AbortError') }); H.disk.set('plughub.doorqueue', pending);
         return { ok: true, at: a.at, offline: true };
       });
     },
@@ -192,7 +198,7 @@
       var step = function () {
         var p = pending.filter(mine)[0]; if (!p) { return Promise.resolve(); }
         /* "sent": the first try timed out, so the server may already have it. "Already in" is then our own check-in, not a second person. */
-        return call('/portal/checkin', { attendee_id: p.id }, { ms: 9000, act: p.act || 0 }).then(function (r) { if (!r.ok && !r.already_checked_in) { var e = new Error('network'); e.network = true; throw e; } if (r.already_checked_in && !p.sent) { clash.push({ id: p.id, why: 'used' }); } }, function (e) { if (e.network || e.status === 401 || e.status === 429 || e.status >= 500 || e.code === 'busy') { throw e; } clash.push({ id: p.id, why: e.code || 'refused', msg: e.message }); })
+        return call('/portal/checkin', { attendee_id: p.id, scan_id: p.scan || '', scanned_at: new Date(p.at).toISOString() }, { ms: 9000, act: p.act || 0 }).then(function (r) { if (!r.ok && !r.already_checked_in) { var e = new Error('network'); e.network = true; throw e; } if (r.already_checked_in && !p.sent) { clash.push({ id: p.id, why: 'used' }); } }, function (e) { if (e.network || e.status === 401 || e.status === 429 || e.status >= 500 || e.code === 'busy') { throw e; } clash.push({ id: p.id, why: e.code || 'refused', msg: e.message }); })
           .then(function () { pending = pending.filter(function (x) { return x !== p; }); H.disk.set('plughub.doorqueue', pending); return step(); });
       };
       var run = step().catch(function () {}).then(function () { H.live.busy = null; return clash; }); H.live.busy = run; return run;
