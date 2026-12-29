@@ -18,7 +18,7 @@ window.Hub = window.Hub || {};
   /* Pages, scripts and saved drafts live on the main address; from organizer.plugservices.ca they need the full address. */
   H.home = /^(www\.)?plugservices\.ca$/.test(location.hostname);
   H.site = onSite && !H.home ? 'https://plugservices.ca' : '';
-  H.classic = 'https://plugservices.ca/organizer-login';
+  H.classic = 'https://plugservices.ca/portal-organizer.html';   /* the portal before this one; /organizer-login opens the hub */
   H.S = {
     /* Live only on the real site: the API accepts only plugservices.ca, www, organizer and guest. */
     mode: onSite || H.only === 'live' ? 'live' : 'demo',
